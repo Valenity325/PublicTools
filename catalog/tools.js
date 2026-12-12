@@ -17,5 +17,24 @@ const publicTools = [
         cover: "cover-en.webp"
       }
     }
+  },
+  {
+    slug: "tuner",
+    name: "현악기 튜너",
+    category: "음악",
+    description: "우쿨렐레, 기타, 바이올린의 줄을 하나씩 연주하며 음높이를 맞추세요.",
+    features: ["줄 자동 감지", "센트 표시", "기준음 재생"],
+    keywords: ["조율기", "튜닝", "음정", "마이크", "High G", "Low G"],
+    cover: "cover.webp",
+    translations: {
+      en: {
+        name: "String tuner",
+        category: "Music",
+        description: "Tune a ukulele, guitar, or violin one string at a time using your microphone or a reference tone.",
+        features: ["Auto-detect", "Cent meter", "Reference tones"],
+        keywords: ["instrument tuner", "tuning", "pitch", "microphone", "uke"],
+        cover: "cover-en.webp"
+      }
+    }
   }
 ];
