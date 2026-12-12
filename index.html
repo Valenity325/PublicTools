@@ -4,49 +4,59 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f8f9f6">
-  <meta name="description" content="브라우저에서 바로 쓰는 도구 모음. 도구를 찾아 미리 써 보고 열 수 있습니다.">
+  <meta name="description" content="브라우저에서 바로 쓰는 도구 모음. 도구를 찾아 미리 써 보고 열 수 있습니다." data-en-content="A collection of tools for your browser. Find a tool, try it in the catalog, or open it on its own.">
   <link rel="icon" type="image/png" href="./catalog/icon.png">
   <link rel="apple-touch-icon" href="./catalog/icon.png">
-  <link rel="stylesheet" href="./catalog/style.css">
-  <title>PublicTools · 도구 카탈로그</title>
-  <script defer src="./catalog/tools.js"></script>
-  <script defer src="./catalog/catalog.js"></script>
+  <link rel="stylesheet" href="./catalog/style.css?v=2">
+  <title data-en="PublicTools · Tool Catalog">PublicTools · 도구 카탈로그</title>
+  <script src="./catalog/language.js"></script>
+  <script defer src="./catalog/tools.js?v=2"></script>
+  <script defer src="./catalog/catalog.js?v=2"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="wrap masthead-inner">
-      <a class="brand" href="./index.html" aria-label="PublicTools 홈">
+      <a class="brand" href="./index.html" aria-label="PublicTools 홈" data-en-label="PublicTools home">
         <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span lang="en">PublicTools</span>
       </a>
-      <a class="repository" href="https://github.com/Valenity325/PublicTools">GitHub 저장소</a>
+      <div class="header-actions">
+        <label class="language-control">
+          <span class="sr-only" data-en="Language">언어</span>
+          <select id="language">
+            <option value="ko" lang="ko">한국어</option><option value="en" lang="en">English</option>
+            <option value="auto" data-en="Use device language">기기 언어 사용</option>
+          </select>
+        </label>
+        <a class="repository" href="https://github.com/Valenity325/PublicTools" aria-label="GitHub 저장소" data-en-label="GitHub repository">GitHub<span class="repo-detail" data-en=" repository"> 저장소</span></a>
+      </div>
     </div>
   </header>
   <main class="wrap">
     <header class="intro">
-      <h1>도구 카탈로그</h1>
-      <p>브라우저에서 바로 열어 쓸 수 있는 작은 도구 모음입니다.</p>
+      <h1 data-en="Tool catalog">도구 카탈로그</h1>
+      <p data-en="Small tools you can use right in your browser.">브라우저에서 바로 열어 쓸 수 있는 작은 도구 모음입니다.</p>
     </header>
-    <section aria-label="도구 목록">
+    <section aria-label="도구 목록" data-en-label="Tools">
       <div class="toolbar" id="toolbar" hidden>
-        <div class="filters" id="filters" role="group" aria-label="분야별 보기"></div>
+        <div class="filters" id="filters" role="group" aria-label="분야별 보기" data-en-label="Filter by category"></div>
         <label class="search"><span class="magnifier" aria-hidden="true"></span>
-          <span class="sr-only">도구 검색</span><input id="search" type="search" placeholder="도구 검색" autocomplete="off">
+          <span class="sr-only" data-en="Search tools">도구 검색</span><input id="search" type="search" placeholder="도구 검색" data-en-placeholder="Search tools" autocomplete="off">
         </label>
       </div>
       <p class="sr-only" id="results" role="status"></p>
       <div id="tools" class="tools"></div>
       <div class="empty" id="empty" hidden>
-        <p>조건에 맞는 도구가 없습니다.</p>
-        <button type="button" id="reset" class="button secondary">전체 도구 보기</button>
+        <p data-en="No tools match your search.">조건에 맞는 도구가 없습니다.</p>
+        <button type="button" id="reset" class="button secondary" data-en="Show all tools">전체 도구 보기</button>
       </div>
-      <noscript><p><a href="./tools/metronome/index.html">메트로놈 열기</a></p><p>카탈로그 검색과 미리 보기를 사용하려면 자바스크립트를 켜 주세요.</p></noscript>
+      <noscript><p><a href="./tools/metronome/index.html">메트로놈 열기 · <span lang="en">Open metronome</span></a></p><p>검색과 미리 보기에는 자바스크립트가 필요합니다.</p><p lang="en">Enable JavaScript to search and preview tools.</p></noscript>
     </section>
   </main>
   <dialog id="preview" aria-labelledby="preview-title">
     <div class="preview-bar">
-      <div class="preview-heading"><span>미리 보기</span><h2 id="preview-title"></h2></div>
-      <div class="preview-actions"><a id="preview-open" class="button primary">도구 열기</a><button id="close" type="button" class="close" aria-label="미리 보기 닫기" autofocus><span aria-hidden="true">×</span></button></div>
+      <div class="preview-heading"><span data-en="Preview">미리 보기</span><h2 id="preview-title"></h2></div>
+      <div class="preview-actions"><a id="preview-open" class="button primary" data-en="Open tool">도구 열기</a><button id="close" type="button" class="close" aria-label="미리 보기 닫기" data-en-label="Close preview" autofocus><span aria-hidden="true">×</span></button></div>
     </div>
     <div class="preview-body" id="preview-body"></div>
   </dialog>

@@ -4,12 +4,94 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f5f1">
-  <meta name="description" content="탭 템포와 박자 분할을 지원하는 오프라인 메트로놈">
-  <meta name="apple-mobile-web-app-title" content="메트로놈">
-  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <title>Tempo · 메트로놈</title>
+  <meta name="description" content="탭 템포와 박자 분할을 지원하는 오프라인 메트로놈" data-en-content="An offline metronome with tap tempo, time signatures, and beat subdivisions.">
+  <meta name="apple-mobile-web-app-title" content="메트로놈" data-en-content="Metronome">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=2">
+  <link rel="manifest" href="./manifest.webmanifest" data-en-href="./manifest.en.webmanifest">
+  <title data-en="Tempo · Metronome">Tempo · 메트로놈</title>
+  <!-- Inlined from catalog/language.js so this file also works offline. -->
+  <script id="publictools-language">
+const PublicToolsLanguage = (() => {
+  "use strict";
+
+  const key = "PublicTools.language.v1";
+  const supported = value => value === "ko" || value === "en";
+  function readPreference(fallback = null) {
+    try {
+      const value = localStorage.getItem(key);
+      return supported(value) ? value : null;
+    } catch { return fallback; }
+  }
+  let preference = readPreference();
+
+  function resolveLanguage() {
+    if (preference) return preference;
+    const list = navigator.languages?.length ? navigator.languages : [navigator.language];
+    return list.map(tag => (tag || "").toLowerCase().split("-")[0]).find(supported) || "en";
+  }
+
+  function translations(root) {
+    const bindings = [];
+    for (const [marker, attribute] of Object.entries({
+      "data-en": "", "data-en-label": "aria-label", "data-en-title": "title",
+      "data-en-placeholder": "placeholder", "data-en-content": "content", "data-en-href": "href"
+    })) {
+      for (const element of root.querySelectorAll("[" + marker + "]")) {
+        bindings.push({ element, attribute, en: element.getAttribute(marker),
+          ko: attribute ? element.getAttribute(attribute) : element.textContent });
+      }
+    }
+    return bindings;
+  }
+
+  function apply(bindings, language) {
+    for (const binding of bindings) {
+      const { element, attribute } = binding;
+      const value = binding[language];
+      if (attribute) {
+        if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
+      } else if (element.textContent !== value) element.textContent = value;
+    }
+  }
+
+  const head = translations(document.head);
+  function updateHead(language) {
+    document.documentElement.lang = language;
+    apply(head, language);
+  }
+  updateHead(resolveLanguage());
+
+  function connect(picker, onChange) {
+    const body = translations(document.body);
+    let previous;
+    function refresh() {
+      const language = resolveLanguage();
+      picker.value = language;
+      if (language === previous) return;
+      previous = language;
+      updateHead(language);
+      apply(body, language);
+      onChange(language);
+    }
+    picker.addEventListener("change", () => {
+      preference = supported(picker.value) ? picker.value : null;
+      try {
+        if (preference) localStorage.setItem(key, preference);
+        else localStorage.removeItem(key);
+      } catch { /* File URLs and private browsing can still switch in memory. */ }
+      refresh();
+    });
+    function sync() { preference = readPreference(preference); refresh(); }
+    window.addEventListener("storage", event => { if (event.key === key || event.key === null) sync(); });
+    window.addEventListener("pageshow", event => { if (event.persisted) sync(); });
+    window.addEventListener("languagechange", refresh);
+    refresh();
+  }
+
+  return { connect, text: (ko, en) => document.documentElement.lang === "ko" ? ko : en };
+})();
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -47,10 +129,12 @@
     .masthead .wrap { height: 70px; display: flex; align-items: center; justify-content: space-between; }
     .brand { display: inline-flex; align-items: center; gap: 10px; }
     .brand-mark {
-      width: 33px; height: 33px; display: grid; place-items: center; border-radius: 9px; background: var(--accent);
-      box-shadow: inset 0 0 0 1px rgb(80 30 0 / 8%);
+      width: 33px; height: 33px; display: grid; place-items: center; border-radius: 9px; overflow: hidden; background: #f2f2f7; border: 1px solid #d8d8df;
     }
-    .brand-mark canvas { width: 26px; height: 26px; }
+    .brand-mark canvas { width: 100%; height: 100%; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .header-actions .select-wrap select { width: 5.8rem; min-width: 0; padding: 6px 22px 6px 10px; min-height: 36px; }
+    .header-actions .select-wrap::after { right: 10px; }
     .wordmark { font: 700 1.58rem/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: -.08em; }
     .help-trigger {
       display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; min-height: 36px;
@@ -252,7 +336,7 @@
     .shortcuts dd { display: flex; gap: 4px; }
     .shortcuts > .rhythm-keys { display: block; }
     .rhythm-keys dd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 7px; }
-    .rhythm-keys dd span { display: flex; align-items: center; gap: 4px; font-size: .81rem; white-space: nowrap; }
+    .rhythm-keys dd > span { display: flex; align-items: center; gap: 4px; font-size: .81rem; white-space: nowrap; }
     @media (hover: hover) {
       .help-trigger:hover, .mute-button:hover, .close-dialog:hover { background: #e9ece2; }
       .step-button:hover:not(:disabled), .tap-btn:hover:not(.tapped) { background: #fff; border-color: #a9b0a0; }
@@ -293,7 +377,9 @@
       .brand { gap: 8px; }
       .brand-mark { width: 30px; height: 30px; border-radius: 8px; }
       .wordmark { font-size: 1.42rem; }
-      .help-trigger { min-height: 33px; padding: 5px 9px; }
+      .help-trigger { min-height: 36px; padding: 5px 9px; }
+      .header-actions { gap: 5px; }
+      .header-actions .select-wrap select { width: 5.1rem; }
       main { padding-block: 20px 28px; }
       h1 { font-size: 1.85rem; }
       .bench { margin-top: 13px; }
@@ -326,8 +412,15 @@
     }
     @media (max-width: 355px) {
       .wrap { width: calc(100% - 20px); }
+      .help-trigger .icon { display: none; }
       .screen { padding-inline: 11px; }
       .preset-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 320px) {
+      .brand { gap: 5px; }
+      .brand-mark { width: 26px; height: 26px; }
+      .wordmark { font-size: 1.24rem; }
+      .help-trigger { padding-inline: 6px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::after { transition: none !important; }
@@ -339,13 +432,22 @@
   <header class="masthead">
     <div class="wrap">
       <div class="brand"><span class="brand-mark"><canvas class="icon" data-icon="brand" aria-hidden="true"></canvas></span><span class="wordmark" lang="en">Tempo</span></div>
-      <button id="help" class="help-trigger" type="button" aria-haspopup="dialog"><canvas class="icon" data-icon="keyboard" aria-hidden="true"></canvas>단축키</button>
+      <div class="header-actions">
+        <label class="select-wrap">
+          <span class="sr-only" data-en="Language">언어</span>
+          <select id="language">
+            <option value="ko" lang="ko">한국어</option><option value="en" lang="en">English</option>
+            <option value="auto" data-en="Use device language">기기 언어 사용</option>
+          </select>
+        </label>
+        <button id="help" class="help-trigger" type="button" aria-haspopup="dialog"><canvas class="icon" data-icon="keyboard" aria-hidden="true"></canvas><span data-en="Shortcuts">단축키</span></button>
+      </div>
     </div>
   </header>
   <main class="wrap">
-    <h1>메트로놈</h1>
+    <h1 data-en="Metronome">메트로놈</h1>
     <div class="bench">
-      <section class="instrument" id="instrument" aria-label="메트로놈 연주">
+      <section class="instrument" id="instrument" aria-label="메트로놈 연주" data-en-label="Metronome controls">
         <div class="screen">
           <div class="screen-top">
             <span class="status"><i class="lamp" aria-hidden="true"></i><span id="status" role="status">대기 중</span></span>
@@ -354,7 +456,7 @@
           <div class="display-body">
             <div class="tempo-readout">
               <div class="digits-row">
-                <input id="bpm" class="bpm-field" type="text" inputmode="numeric" maxlength="3" value="120" autocomplete="off" spellcheck="false" aria-label="템포 직접 입력, 20에서 300 BPM" title="클릭해서 BPM 직접 입력">
+                <input id="bpm" class="bpm-field" type="text" inputmode="numeric" maxlength="3" value="120" autocomplete="off" spellcheck="false" aria-label="템포 직접 입력, 20에서 300 BPM" data-en-label="Enter a tempo from 20 to 300 BPM" title="클릭해서 BPM 직접 입력" data-en-title="Click to enter a BPM">
                 <label for="bpm" class="unit">BPM</label>
               </div>
               <p class="tempo-name"><span id="tempo-name" lang="it">Allegro</span></p>
@@ -364,29 +466,29 @@
           <ol id="beat-rail" class="beat-rail" aria-hidden="true"></ol>
         </div>
         <div class="control-deck">
-          <div class="control-label-row"><label for="tempo-slider" class="control-label">템포 조절</label><span class="bounds">20 – 300 BPM</span></div>
+          <div class="control-label-row"><label for="tempo-slider" class="control-label" data-en="Tempo">템포 조절</label><span class="bounds">20 – 300 BPM</span></div>
           <div class="tempo-controls">
-            <button class="step-button" type="button" id="slower" aria-label="템포 1 BPM 낮추기" title="1 BPM 낮추기"></button>
+            <button class="step-button" type="button" id="slower" aria-label="템포 1 BPM 낮추기" data-en-label="Decrease tempo by 1 BPM" title="1 BPM 낮추기" data-en-title="Decrease by 1 BPM"></button>
             <div class="tempo-slider-wrap"><input id="tempo-slider" type="range" min="20" max="300" step="1" value="120"></div>
-            <button class="step-button plus" type="button" id="faster" aria-label="템포 1 BPM 높이기" title="1 BPM 높이기"></button>
+            <button class="step-button plus" type="button" id="faster" aria-label="템포 1 BPM 높이기" data-en-label="Increase tempo by 1 BPM" title="1 BPM 높이기" data-en-title="Increase by 1 BPM"></button>
           </div>
           <div class="transport">
             <button type="button" class="transport-button play-btn" id="play" aria-label="재생 시작">
               <span class="play-shape" aria-hidden="true"></span><span id="play-label">시작</span><span class="button-key" aria-hidden="true">Space</span>
             </button>
-            <button type="button" class="transport-button tap-btn" id="tap" aria-label="탭 템포" title="일정한 박자로 두 번 이상 누르세요">
+            <button type="button" class="transport-button tap-btn" id="tap" aria-label="탭 템포" data-en-label="Tap tempo" title="일정한 박자로 두 번 이상 누르세요" data-en-title="Tap at least twice at a steady pace">
               <canvas class="icon" data-icon="tap" aria-hidden="true"></canvas><span id="tap-label">탭 템포</span><span class="button-key" aria-hidden="true">T</span>
             </button>
           </div>
-          <p id="error" class="error" role="alert" hidden></p>
+          <p id="error" class="error" role="alert" hidden data-en="Audio could not play. Check the browser’s audio output, then press Start again.">소리를 재생할 수 없습니다. 브라우저의 오디오 출력을 확인한 뒤 시작을 다시 눌러 주세요.</p>
         </div>
       </section>
-      <aside class="settings" aria-label="연주 설정">
+      <aside class="settings" aria-label="연주 설정" data-en-label="Practice settings">
         <section aria-labelledby="rhythm-heading">
-          <h2 class="section-title" id="rhythm-heading"><canvas class="icon" data-icon="rhythm" aria-hidden="true"></canvas>리듬 설정</h2>
+          <h2 class="section-title" id="rhythm-heading"><canvas class="icon" data-icon="rhythm" aria-hidden="true"></canvas><span data-en="Rhythm">리듬 설정</span></h2>
           <fieldset class="meter-group">
-            <legend class="sr-only">박자표</legend>
-            <div class="field-row"><span class="field-label" aria-hidden="true">박자표</span><span id="beat-unit" class="unit-label">4분음표 1박</span></div>
+            <legend class="sr-only" data-en="Time signature">박자표</legend>
+            <div class="field-row"><span class="field-label" aria-hidden="true" data-en="Time signature">박자표</span><span id="beat-unit" class="unit-label">4분음표 1박</span></div>
             <div class="segments meters">
               <label><input type="radio" name="meter" value="2/4" aria-keyshortcuts="Q"><span>2/4</span></label>
               <label><input type="radio" name="meter" value="3/4" aria-keyshortcuts="W"><span>3/4</span></label>
@@ -395,52 +497,52 @@
             </div>
           </fieldset>
           <fieldset class="division-group">
-            <legend class="sr-only">박 분할</legend>
-            <div class="field-label" aria-hidden="true">박 분할</div>
+            <legend class="sr-only" data-en="Subdivision">박 분할</legend>
+            <div class="field-label" aria-hidden="true" data-en="Subdivision">박 분할</div>
             <div class="segments divisions">
-              <label><input type="radio" name="division" value="1" aria-keyshortcuts="1" checked><span><canvas class="note" data-notes="1" aria-hidden="true"></canvas>기본</span></label>
-              <label><input type="radio" name="division" value="2" aria-keyshortcuts="2"><span><canvas class="note" data-notes="2" aria-hidden="true"></canvas>2분할</span></label>
-              <label><input type="radio" name="division" value="3" aria-keyshortcuts="3"><span><canvas class="note" data-notes="3" aria-hidden="true"></canvas>3분할</span></label>
-              <label><input type="radio" name="division" value="4" aria-keyshortcuts="4"><span><canvas class="note" data-notes="4" aria-hidden="true"></canvas>4분할</span></label>
+              <label><input type="radio" name="division" value="1" aria-keyshortcuts="1" checked><span><canvas class="note" data-notes="1" aria-hidden="true"></canvas><span data-en="1 per beat">기본</span></span></label>
+              <label><input type="radio" name="division" value="2" aria-keyshortcuts="2"><span><canvas class="note" data-notes="2" aria-hidden="true"></canvas><span data-en="2 per beat">2분할</span></span></label>
+              <label><input type="radio" name="division" value="3" aria-keyshortcuts="3"><span><canvas class="note" data-notes="3" aria-hidden="true"></canvas><span data-en="3 per beat">3분할</span></span></label>
+              <label><input type="radio" name="division" value="4" aria-keyshortcuts="4"><span><canvas class="note" data-notes="4" aria-hidden="true"></canvas><span data-en="4 per beat">4분할</span></span></label>
             </div>
           </fieldset>
-          <label class="switch-row"><span class="field-label">첫 박 강조</span><input id="accent" type="checkbox" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
+          <label class="switch-row"><span class="field-label" data-en="Accent first beat">첫 박 강조</span><input id="accent" type="checkbox" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
         </section>
         <section class="sound-section" aria-labelledby="sound-heading">
-          <h2 class="section-title" id="sound-heading"><canvas class="icon" data-icon="sound" aria-hidden="true"></canvas>사운드</h2>
+          <h2 class="section-title" id="sound-heading"><canvas class="icon" data-icon="sound" aria-hidden="true"></canvas><span data-en="Sound">사운드</span></h2>
           <div class="field-row voice-row">
-            <label for="voice" class="field-label">클릭음</label>
-            <span class="select-wrap"><select id="voice"><option value="wood">우드블록</option><option value="click">클릭</option><option value="bell">벨</option></select></span>
+            <label for="voice" class="field-label" data-en="Click sound">클릭음</label>
+            <span class="select-wrap"><select id="voice"><option value="wood" data-en="Woodblock">우드블록</option><option value="click" data-en="Click">클릭</option><option value="bell" data-en="Bell">벨</option></select></span>
           </div>
           <div class="volume-row">
             <button type="button" id="mute" class="mute-button" aria-label="음소거" aria-pressed="false" title="음소거"><canvas class="icon" data-icon="volume" aria-hidden="true"></canvas></button>
-            <input id="volume" type="range" min="0" max="100" step="1" value="70" aria-label="볼륨">
+            <input id="volume" type="range" min="0" max="100" step="1" value="70" aria-label="볼륨" data-en-label="Volume">
             <span id="volume-value" class="volume-value">70%</span>
           </div>
         </section>
       </aside>
     </div>
     <section class="presets-section" aria-labelledby="presets-heading">
-      <h2 id="presets-heading">템포 프리셋</h2>
+      <h2 id="presets-heading" data-en="Tempo presets">템포 프리셋</h2>
       <div class="preset-list" id="presets"></div>
     </section>
-    <noscript><p>메트로놈을 사용하려면 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+    <noscript><p>메트로놈을 사용하려면 브라우저에서 자바스크립트를 켜 주세요.</p><p lang="en">Enable JavaScript in your browser to use the metronome.</p></noscript>
   </main>
   <audio id="click-track" preload="auto" loop playsinline></audio>
   <dialog id="shortcuts" aria-labelledby="shortcuts-heading">
-    <div class="dialog-head"><h2 id="shortcuts-heading">키보드 단축키</h2><button type="button" id="close-help" class="close-dialog" aria-label="닫기" autofocus>×</button></div>
+    <div class="dialog-head"><h2 id="shortcuts-heading" data-en="Keyboard shortcuts">키보드 단축키</h2><button type="button" id="close-help" class="close-dialog" aria-label="닫기" data-en-label="Close" autofocus>×</button></div>
     <dl class="shortcuts">
-      <div><dt>재생 · 정지</dt><dd><kbd>Space</kbd></dd></div>
-      <div><dt>탭 템포</dt><dd><kbd>T</kbd></dd></div>
-      <div class="rhythm-keys"><dt>박 분할</dt><dd>
-        <span><kbd>1</kbd>기본</span><span><kbd>2</kbd>2분할</span><span><kbd>3</kbd>3분할</span><span><kbd>4</kbd>4분할</span>
+      <div><dt data-en="Start / stop">재생 · 정지</dt><dd><kbd>Space</kbd></dd></div>
+      <div><dt data-en="Tap tempo">탭 템포</dt><dd><kbd>T</kbd></dd></div>
+      <div class="rhythm-keys"><dt data-en="Subdivision">박 분할</dt><dd>
+        <span><kbd>1</kbd><span data-en="1×">기본</span></span><span><kbd>2</kbd><span data-en="2×">2분할</span></span><span><kbd>3</kbd><span data-en="3×">3분할</span></span><span><kbd>4</kbd><span data-en="4×">4분할</span></span>
       </dd></div>
-      <div class="rhythm-keys"><dt>박자표</dt><dd>
+      <div class="rhythm-keys"><dt data-en="Time signature">박자표</dt><dd>
         <span><kbd>Q</kbd>2/4</span><span><kbd>W</kbd>3/4</span><span><kbd>E</kbd>4/4</span><span><kbd>R</kbd>6/8</span>
       </dd></div>
-      <div><dt>템포 1 BPM 조절</dt><dd><kbd>↑</kbd><kbd>↓</kbd></dd></div>
-      <div><dt>템포 5 BPM 조절</dt><dd><kbd>Shift</kbd><kbd>↑</kbd><kbd>↓</kbd></dd></div>
-      <div><dt>음소거 전환</dt><dd><kbd>M</kbd></dd></div>
+      <div><dt data-en="Change tempo by 1 BPM">템포 1 BPM 조절</dt><dd><kbd>↑</kbd><kbd>↓</kbd></dd></div>
+      <div><dt data-en="Change tempo by 5 BPM">템포 5 BPM 조절</dt><dd><kbd>Shift</kbd><kbd>↑</kbd><kbd>↓</kbd></dd></div>
+      <div><dt data-en="Mute / unmute">음소거 전환</dt><dd><kbd>M</kbd></dd></div>
     </dl>
   </dialog>
   <script>
@@ -448,6 +550,7 @@
       "use strict";
 
       const $ = id => document.getElementById(id);
+      const text = PublicToolsLanguage.text;
       const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
       const beatsPerBar = { "2/4": 2, "3/4": 3, "4/4": 4, "6/8": 2 };
       const voices = ["wood", "click", "bell"];
@@ -499,15 +602,27 @@
         return ctx;
       }
 
-      function drawBrand(ctx) {
-        ctx.lineJoin = ctx.lineCap = "round";
-        ctx.fillStyle = "#21251f";
-        ctx.fill(new Path2D("M3.3 20.5 8.1 3.5Q8.3 2.8 9.1 2.8H13.1Q13.8 2.8 14 3.5L18.8 20.5Q19 21.2 18.2 21.2H3.9Q3.1 21.2 3.3 20.5Z"));
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = "#ff7547";
-        ctx.stroke(new Path2D("M7.5 16.9 16.4 7.8"));
-        ctx.strokeStyle = "#21251f";
-        ctx.stroke(new Path2D("M15.3 9 20.1 4"));
+      function drawBrand(ctx, side) {
+        ctx.save();
+        ctx.scale(side / 256, side / 256);
+        const field = "#F2F2F7", ink = "#24262B", blue = "#007AFF";
+        ctx.fillStyle = field;
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = ink;
+        ctx.fill(new Path2D("M54 190 96 60Q99 50 110 50H130Q140 50 144 60L182 190Q185 200 174 200H62Q51 200 54 190Z M81 169H154L126 77Q125 74 122 74H115Q112 74 111 77Z"), "evenodd");
+        ctx.lineCap = ctx.lineJoin = "round";
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 3.6;
+        ctx.stroke(new Path2D("M115 90H122 M112 106H123 M109 122H123"));
+        ctx.translate(117, 169);
+        ctx.rotate(35 * Math.PI / 180);
+        ctx.strokeStyle = blue;
+        ctx.lineWidth = 8.5;
+        ctx.stroke(new Path2D("M0 0V-134"));
+        ctx.fillStyle = blue;
+        ctx.fill(new Path2D("M-5.8 -106H5.8Q8 -106 8.6 -103.5L11 -87Q11.6 -83.5 8 -83.5H-8Q-11.6 -83.5 -11 -87L-8.6 -103.5Q-8 -106 -5.8 -106Z"));
+        ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
 
       function drawIcon(canvas) {
@@ -516,7 +631,7 @@
         const stroke = path => ctx.stroke(new Path2D(path));
         switch (canvas.dataset.icon) {
           case "brand":
-            drawBrand(ctx);
+            drawBrand(ctx, 24);
             break;
           case "keyboard":
             stroke("M3.5 4.8H20.5Q22 4.8 22 6.4V17.6Q22 19.2 20.5 19.2H3.5Q2 19.2 2 17.6V6.4Q2 4.8 3.5 4.8Z");
@@ -795,14 +910,23 @@
         animation = requestAnimationFrame(animate);
       }
 
+      function updateTransportLabels() {
+        const active = transport === "playing" || transport === "loading";
+        $("status").textContent = {
+          playing: text("재생 중", "Playing"), loading: text("준비 중", "Loading"),
+          paused: text("일시정지", "Paused"), stopped: text("대기 중", "Ready")
+        }[transport];
+        const action = active ? text("정지", "Stop") : transport === "paused" ? text("계속", "Resume") : text("시작", "Start");
+        $("play-label").textContent = action;
+        $("play").setAttribute("aria-label", active ? text("재생 정지", "Stop playback") :
+          transport === "paused" ? text("이어서 재생", "Resume playback") : text("재생 시작", "Start playback"));
+      }
+
       function setTransport(next) {
         if (transport === next) return;
         transport = next;
-        const active = next === "playing" || next === "loading";
-        $("instrument").classList.toggle("playing", active);
-        $("status").textContent = { playing: "재생 중", loading: "준비 중", paused: "일시정지", stopped: "대기 중" }[next];
-        $("play-label").textContent = active ? "정지" : next === "paused" ? "계속" : "시작";
-        $("play").setAttribute("aria-label", active ? "재생 정지" : next === "paused" ? "이어서 재생" : "재생 시작");
+        $("instrument").classList.toggle("playing", next === "playing" || next === "loading");
+        updateTransportLabels();
         if (mediaSession && next !== "loading") {
           mediaSession.playbackState = next === "stopped" ? "none" : next;
         }
@@ -820,21 +944,19 @@
       function updateMediaInfo() {
         if (!mediaSession || !window.MediaMetadata) return;
         const detail = settings.bpm + " BPM · " + settings.meter;
-        if (metadataDetail === detail) return;
+        const title = text("메트로놈", "Metronome");
+        if (metadataDetail === detail && mediaSession.metadata?.title === title) return;
         if (!artwork) {
           const cover = document.createElement("canvas");
           cover.width = cover.height = 256;
           const ctx = cover.getContext("2d");
           artwork = [];
           if (ctx) {
-            ctx.fillStyle = "#ff7547";
-            ctx.fillRect(0, 0, 256, 256);
-            ctx.setTransform(8, 0, 0, 8, 32, 32);
-            drawBrand(ctx);
+            drawBrand(ctx, cover.width);
             artwork.push({ src: cover.toDataURL("image/png"), sizes: "256x256", type: "image/png" });
           }
         }
-        mediaSession.metadata = new MediaMetadata({ title: "메트로놈", artist: detail, album: "Tempo", artwork });
+        mediaSession.metadata = new MediaMetadata({ title, artist: detail, album: "Tempo", artwork });
         metadataDetail = detail;
       }
 
@@ -867,7 +989,6 @@
 
       function playbackError() {
         stop();
-        $("error").textContent = "소리를 재생할 수 없습니다. 브라우저의 오디오 출력을 확인한 뒤 시작을 다시 눌러 주세요.";
         $("error").hidden = false;
       }
 
@@ -946,14 +1067,26 @@
         if (transport === "stopped" || reducedMotion.matches) drawGauge(restAngle);
       }
 
+      function updateBeatUnit() {
+        $("beat-unit").textContent = settings.meter === "6/8"
+          ? text("점4분음표 1박", "Dotted-quarter beat") : text("4분음표 1박", "Quarter-note beat");
+      }
+
       function updateRhythmDisplay() {
         for (const input of document.querySelectorAll('input[name="meter"]')) input.checked = input.value === settings.meter;
         for (const input of document.querySelectorAll('input[name="division"]')) input.checked = Number(input.value) === settings.division;
         $("accent").checked = settings.accent;
-        $("beat-unit").textContent = settings.meter === "6/8" ? "점4분음표 1박" : "4분음표 1박";
+        updateBeatUnit();
         $("display-meter").textContent = settings.meter;
         document.querySelectorAll("[data-notes]").forEach(drawNote);
         rebuildRail();
+      }
+
+      function updateMuteLabel() {
+        const muted = settings.muted || settings.volume === 0;
+        const label = muted ? text("음소거 해제", "Unmute") : text("음소거", "Mute");
+        $("mute").title = label;
+        $("mute").setAttribute("aria-label", label);
       }
 
       function updateVolumeDisplay() {
@@ -963,7 +1096,7 @@
         volumeSlider.style.setProperty("--fill", level + "%");
         $("volume-value").textContent = level + "%";
         $("mute").setAttribute("aria-pressed", level === 0);
-        $("mute").title = level === 0 ? "음소거 해제" : "음소거";
+        updateMuteLabel();
         drawIcon($("mute").querySelector("canvas"));
         player.muted = level === 0;
         if (adjustableVolume) player.volume = volumeGain();
@@ -995,6 +1128,9 @@
 
       const tapTimes = [];
       let tapReset = 0, tapFlash = 0;
+      function updateTapLabel() {
+        $("tap-label").textContent = tapTimes.length === 1 ? text("한 번 더 탭", "Tap again") : text("탭 템포", "Tap tempo");
+      }
       function tapTempo() {
         const now = performance.now();
         const gap = tapTimes.length ? now - tapTimes[tapTimes.length - 1] : Infinity;
@@ -1010,11 +1146,11 @@
           const times = regular.length ? regular : intervals;
           setTempo(60000 * times.length / times.reduce((sum, interval) => sum + interval, 0));
         }
-        $("tap-label").textContent = tapTimes.length === 1 ? "한 번 더 탭" : "탭 템포";
+        updateTapLabel();
         $("tap").classList.add("tapped");
         clearTimeout(tapFlash); clearTimeout(tapReset);
         tapFlash = setTimeout(() => $("tap").classList.remove("tapped"), 115);
-        tapReset = setTimeout(() => { tapTimes.length = 0; $("tap-label").textContent = "탭 템포"; }, 3300);
+        tapReset = setTimeout(() => { tapTimes.length = 0; updateTapLabel(); }, 3300);
       }
 
       for (const bpm of presetTempos) {
@@ -1086,7 +1222,6 @@
         const key = input.getAttribute("aria-keyshortcuts");
         rhythmShortcuts.set(key, input);
         rhythmShortcuts.set((input.name === "meter" ? "Key" : "Digit") + key, input);
-        input.parentElement.title = "단축키 " + key;
       }
       let keyboardNavigation = false;
       document.addEventListener("pointerdown", () => { keyboardNavigation = false; }, true);
@@ -1120,6 +1255,18 @@
         document.querySelectorAll("[data-icon]").forEach(drawIcon);
         document.querySelectorAll("[data-notes]").forEach(drawNote);
       }
+      PublicToolsLanguage.connect($("language"), () => {
+        updateTransportLabels();
+        updateTapLabel();
+        updateBeatUnit();
+        updateMuteLabel();
+        for (const input of document.querySelectorAll(".segments input[aria-keyshortcuts]")) {
+          input.parentElement.title = text("단축키 ", "Shortcut ") + input.getAttribute("aria-keyshortcuts");
+        }
+        if (track) {
+          try { updateMediaInfo(); } catch { /* Artwork is optional in embedded players. */ }
+        }
+      });
       redrawArt();
       updateTempoDisplay();
       updateRhythmDisplay();

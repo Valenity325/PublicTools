@@ -30,6 +30,14 @@ h1, h2, p, ul { margin: 0; }
 .mark i { border-radius: 1px; background: #eff3e7; }
 .mark i:nth-child(2) { background: var(--accent); border-radius: 55% 55% 1px 1px; }
 .repository { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: .875rem; font-weight: 610; }
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.language-control { position: relative; display: inline-flex; }
+.language-control select {
+  min-height: 40px; width: 5.8rem; padding: 6px 22px 6px 10px; appearance: none; -webkit-appearance: none;
+  border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #fff;
+  font-family: inherit; font-size: .875rem; font-weight: 550; line-height: 1.3; cursor: pointer;
+}
+.language-control::after { content: ""; position: absolute; right: 10px; top: calc(50% - 4px); width: 6px; height: 6px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
 .intro { padding-block: clamp(40px, 6.5vw, 82px) clamp(26px, 4.1vw, 47px); }
 h1 { font-size: clamp(2.75rem, 5.3vw, 4.6rem); line-height: 1.13; letter-spacing: -.082em; font-weight: 770; }
 .intro p { margin-top: 14px; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.125rem); word-break: keep-all; }
@@ -107,7 +115,11 @@ dialog::backdrop { background: #15201792; }
 }
 @media (max-width: 620px) {
   .wrap { width: calc(100% - 32px); }
-  .masthead-inner { min-height: 61px; }
+  .masthead-inner { min-height: 61px; gap: 7px; }
+  .header-actions { gap: 6px; }
+  .repo-detail { display: none; }
+  .repository { padding-inline: 9px; }
+  .language-control select { width: 5.1rem; }
   .intro { padding: 32px 0 24px; }
   .toolbar { gap: 10px; flex-wrap: wrap; }
   .search { width: min(100%, 180px); }
@@ -120,7 +132,16 @@ dialog::backdrop { background: #15201792; }
   .preview-body { padding-bottom: env(safe-area-inset-bottom); }
 }
 @media (max-width: 370px) {
+  .brand { gap: 7px; font-size: 1.1rem; }
+  .mark { width: 29px; height: 29px; padding: 6px; }
   .toolbar { align-items: stretch; }
   .search { width: 100%; }
   .preview-heading { flex-direction: column; gap: 0; }
+}
+@media (max-width: 320px) {
+  .masthead-inner { width: calc(100% - 16px); gap: 5px; }
+  .brand { gap: 5px; font-size: 1rem; }
+  .mark { width: 26px; height: 26px; }
+  .header-actions { gap: 4px; }
+  .repository { padding-inline: 5px; }
 }
