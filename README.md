@@ -7,7 +7,7 @@
 
 ## 새 도구 추가
 
-1. `tools/<slug>/index.html`에 실행 페이지를 넣습니다. 도구 전용 파일과 선택 사항인 표지도 같은 폴더에 둡니다.
+1. `tools/<slug>/index.html`에 실행 페이지를 넣습니다. 표지와 홈 화면용 아이콘은 도구별로 관리합니다. 아이콘을 제공할 때는 도구 HTML의 `apple-touch-icon`과 [웹 앱 매니페스트](tools/metronome/manifest.webmanifest)를 해당 도구 폴더에 연결합니다.
 2. [도구 목록](catalog/tools.js)의 배열에 `slug`, `name`, `category`, `description`을 추가합니다. 필요하면 `features`, `keywords`, `cover`를 지정합니다. 표지 파일명은 해당 도구 폴더를 기준으로 씁니다.
 3. 로컬에서 카탈로그 검색, 미리 보기, 도구 열기를 확인하고 `main`에 푸시합니다. 목록에 쓴 분야가 필터에 자동으로 나타납니다.
 
