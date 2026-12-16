@@ -41,7 +41,7 @@ const publicTools = [
     slug: "chords",
     name: "코드 채보",
     category: "음악",
-    description: "스트리밍 탭 소리, 마이크 또는 음원 파일에서 코드를 추정하고 시간별 코드표를 만드세요.",
+    description: "Apple Music 미리듣기, 탭 소리, 마이크 또는 음원 파일에서 코드를 추정하고 시간별 코드표를 만드세요.",
     features: ["실시간 채보", "카포 추천", "운지법 보기"],
     keywords: ["애플뮤직", "애플 뮤직", "유튜브", "멜론", "벅스", "공유 링크", "코드 따기", "코드표 찾기", "코드표 저장", "실시간 분석", "화음", "기타 코드", "우쿨렐레", "악보", "이조", "탭 오디오", "코드 추출", "MP3", "WAV"],
     cover: "cover.webp",
@@ -49,7 +49,7 @@ const publicTools = [
       en: {
         name: "Chord finder",
         category: "Music",
-        description: "Build a timed chord chart from music playing in a browser tab, a microphone or an audio file.",
+        description: "Build a timed chord chart from an Apple Music preview, a playing tab, a microphone or an audio file.",
         features: ["Live analysis", "Capo suggestions", "Chord diagrams"],
         keywords: ["chords", "chord recognition", "transcribe", "transpose", "streaming", "tab audio", "chord chart", "share link", "guitar", "ukulele", "save chart", "Apple Music", "YouTube", "Melon", "Bugs", "Spotify"],
         cover: "cover-en.webp"

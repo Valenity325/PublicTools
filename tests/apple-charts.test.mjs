@@ -51,6 +51,36 @@ test("Apple lookup sends just the ID and country, uses localized versions of the
   assert.deepEqual(Array.from(result, s => [s.id, s.artist, s.title]), [["123", "아이유", "밤편지"], ["123", song.artist, song.title]]);
 });
 
+test("preview lookup uses only the selected track and the shared storefront, without a chart search", async () => {
+  const requests = [];
+  const previewUrl = "https://audio-ssl.itunes.apple.com/itunes-assets/clip.m4a?abc=123";
+  const api = charts(async url => {
+    requests.push(String(url));
+    const row = { kind: "song", trackId: 1453181663, trackName: "잘 지내자, 우리", artistName: "짙은", previewUrl };
+    return ok({ results: [{ ...row, trackId: 12 }, row, { ...row, kind: "music-video" }] });
+  });
+  const link = api.parseLink("https://music.apple.com/kr/album/잘-지내자-우리/1453181657?i=1453181663&ls=1");
+  const result = await api.apple(link, undefined, false);
+  assert.deepEqual(requests, ["https://itunes.apple.com/lookup?id=1453181663&country=kr"]);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].preview, previewUrl);
+  assert.equal(result[0].link, "https://music.apple.com/kr/song/1453181663");
+});
+
+test("an absent, untrusted or invalid preview never becomes a playback URL", async () => {
+  for (const previewUrl of [undefined, null, "", "bad url", "blob:fake", "data:audio/mpeg;base64,AA",
+    "https://audio-ssl.itunes.apple.com.other.net/clip", "https://audio-ssl.itunes.apple.com@other.net/clip",
+    "https://a:b@audio-ssl.itunes.apple.com/clip", "https://audio-ssl.itunes.apple.com:8888/clip",
+    "http://audio-ssl.itunes.apple.com/clip", "https://example.org/clip.m4a"]) {
+    const api = charts(async () => ok({ results: [
+      { kind: "song", trackId: 42, trackName: "One", artistName: "Band", previewUrl }
+    ] }));
+    const [track] = await api.apple(api.parseLink("https://music.apple.com/kr/song/42"), undefined, false);
+    assert.equal(track.title, "One");
+    assert.equal(track.preview, "", String(previewUrl));
+  }
+});
+
 test("album lookup keeps track order, filters other albums and handles a missing storefront", async () => {
   const api = charts(async url => {
     if (url.searchParams.get("country") === "kr") throw new Error("unavailable");

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f7f8f3">
-  <meta name="description" content="재생 중인 탭 소리, 마이크 또는 음원 파일에서 직접 코드를 추정하고 시간별 코드표를 만드세요." data-en-content="Estimate chords from a playing tab, your microphone or an audio file and build a timed chord chart.">
+  <meta name="description" content="Apple Music 미리듣기, 재생 중인 탭, 마이크 또는 음원 파일에서 코드를 추정하고 시간별 코드표를 만드세요." data-en-content="Build a timed chord chart from an Apple Music preview, a playing tab, your microphone or an audio file.">
   <meta name="apple-mobile-web-app-title" content="코드 채보" data-en-content="Chord finder">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -131,8 +131,17 @@ const PublicToolsLanguage = (() => {
     #language { width: 5.85rem; }
     main { padding-block: clamp(25px, 4vw, 53px) max(36px, env(safe-area-inset-bottom)); }
     .page-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 25px; }
-    #mobile-note, .source-help, #stream-status, .lookup-help { font-size: .86rem; color: var(--muted); margin: 9px 0 0; }
-    #mobile-note { margin: 0 0 9px; }
+    .source-help, #stream-status, .lookup-help { font-size: .86rem; color: var(--muted); margin: 9px 0 0; }
+    #stream { margin-bottom: 17px; }
+    #stream .lookup-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 5px; }
+    #preview-help { margin: 0; text-wrap: pretty; }
+    #preview:not([hidden]) ~ #stream-submit { justify-self: end; padding: 0 2px; color: var(--green); border: none; background: transparent; font-size: .84rem; min-height: 38px; }
+    #preview-info { display: flex; align-items: center; justify-content: space-between; gap: 6px 18px; flex-wrap: wrap; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+    #preview-info > div { flex: 1 1 158px; min-width: 0; }
+    #preview-info a { display: block; color: var(--green); font-weight: 650; overflow-wrap: anywhere; }
+    #preview-info img { display: block; height: 40px; max-width: 100%; }
+    #preview-info small { color: var(--muted); font-size: .75rem; }
+    #preview-info small a { display: inline; text-decoration: underline; }
     details { margin-bottom: 17px; }
     summary { cursor: pointer; font-weight: 620; color: var(--green); font-size: .9rem; }
     details[open] summary { margin-bottom: 10px; }
@@ -446,27 +455,37 @@ const PublicToolsLanguage = (() => {
         </button>
       </div>
     </div>
-    <p id="mobile-note" hidden data-en="Keep this screen open and play music through a second device’s speaker. The mic cannot hear another app’s internal audio on this phone.">마이크를 켜고 이 화면을 열어 둔 채 다른 기기에서 곡을 재생하세요. 이 휴대폰의 다른 앱 소리는 직접 받을 수 없어요.</p>
-    <details id="stream" open>
-      <summary id="stream-summary" data-en="Listen on a computer without a mic" hidden>마이크 없이 컴퓨터에서 채보하기</summary>
+    <div id="stream">
       <form id="stream-form">
         <div class="lookup-row">
           <label class="link-box">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6m-4.5-2.5L13 4a5 5 0 0 1 7 7l-2.5 2.5m-11-3L4 13a5 5 0 0 0 7 7l2.5-2.5"/></svg>
             <span class="sr-only" data-en="Music share link">스트리밍 곡 공유 링크</span>
-            <input type="search" id="stream-url" placeholder="Apple Music, YouTube, 멜론, 벅스 공유 링크" data-en-placeholder="Apple Music, YouTube, Melon or Bugs link" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="4096" aria-describedby="stream-status">
+            <input type="search" id="stream-url" placeholder="Apple Music, YouTube, 멜론, 벅스, Spotify 곡 링크" data-en-placeholder="Apple Music, YouTube, Melon, Bugs or Spotify song link" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="4096" aria-describedby="preview-help stream-status">
           </label>
+          <button id="preview" type="submit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M6 3v18l15-9z"/></svg>
+            <span id="preview-action"></span>
+          </button>
+          <p id="preview-help" class="source-help" data-en="Apple Music previews play for up to 30 seconds. No mic needed.">마이크 없이 Apple Music 미리듣기를 최대 30초간 재생하며 채보해요.</p>
           <button id="stream-submit" type="submit">
             <span id="stream-action"></span>
             <svg id="external-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>
           </button>
         </div>
         <p id="desktop-help" class="source-help" data-en="In desktop Chrome, open the song in another tab. Choose Tab audio, select that tab and include its audio. Start the song once connected.">PC 크롬에서 곡을 다른 탭에 열어 두세요. ‘탭 소리 공유’에서 그 탭과 오디오를 선택한 다음 곡을 재생하세요.</p>
-        <p id="handoff-help" class="source-help" hidden data-en="Send this tool to your computer and open it in Chrome. You can include a song link. Chrome will ask you to select the tab to hear.">컴퓨터로 이 페이지를 보내 크롬에서 여세요. 곡 링크를 함께 보내면 컴퓨터에서 해당 곡을 열고 탭 소리를 연결할 수 있어요.</p>
+        <p id="handoff-help" class="source-help" hidden data-en="Only Apple Music song previews work directly here. Send this link to desktop Chrome to share tab audio, or play on another device and use the mic.">이 링크는 컴퓨터 크롬으로 보내서 탭 소리를 공유하거나 다른 기기에서 재생하고 마이크로 들으세요. 이 휴대폰에서 바로 채보할 수 있는 건 Apple Music 곡 미리듣기예요.</p>
         <p id="stream-status" role="status"></p>
         <input id="handoff-link" hidden readonly aria-label="컴퓨터에서 열 링크" data-en-label="Link to open on your computer">
       </form>
-    </details>
+      <div id="preview-info" hidden>
+        <div>
+          <a id="preview-song" target="_blank" rel="noopener noreferrer"></a>
+          <small lang="en">Preview provided courtesy of <a id="preview-itunes" target="_blank" rel="noopener noreferrer">iTunes</a></small>
+        </div>
+        <a id="preview-store" target="_blank" rel="noopener noreferrer"><img id="preview-badge" alt="Apple Music에서 듣기" referrerpolicy="no-referrer"></a>
+      </div>
+    </div>
     <p id="error" role="alert" hidden></p>
     <section class="console" id="console" aria-label="코드 분석기" data-en-label="Chord analyser">
       <div id="waiting" hidden>
@@ -627,9 +646,12 @@ const PublicToolsLanguage = (() => {
   </dialog>
   <dialog id="guide" aria-labelledby="guide-title">
     <h2 id="guide-title" data-en="How to use">사용 방법</h2>
-    <h3 data-en="Transcribe streaming audio">스트리밍 소리 채보</h3>
+    <h3 data-en="Apple Music previews">Apple Music 미리듣기 채보</h3>
+    <p data-en="Choose Share Song → Copy Link in Apple Music. Paste the link at the top and tap Listen &amp; scan. If Safari asks, tap Play preview. Stay on this page. The chart starts at the preview, which may be anywhere in the song.">Apple Music에서 노래 공유 → 링크 복사를 선택하세요. 위쪽 입력창에 붙여넣고 ‘듣고 채보’를 누르세요. Safari에서 ‘미리듣기 재생’이 뜨면 한 번 더 누르고 이 화면을 열어 두세요. 0:00은 Apple이 고른 미리듣기 구간의 시작이에요.</p>
+    <p data-en="The song ID and storefront go to Apple. If a preview is available, up to 30 seconds stream from Apple and are analysed on this device. The audio isn't saved. This does not capture Apple Music app playback.">곡 번호와 국가 코드로 Apple에 곡 정보를 요청해요. 미리듣기가 제공되면 최대 30초를 이 기기에서 재생하며 분석해요. 음원은 저장하지 않으며 Apple Music 앱에서 재생하는 소리는 가져오지 않아요.</p>
+    <h3 data-en="Transcribe streaming audio on a computer">컴퓨터에서 스트리밍 소리 채보</h3>
     <p data-en="In desktop Chrome, open the song in another tab and pause it at the beginning. On this page, choose Tab audio, pick the player tab and include audio. Play the song. The timer starts when sound arrives. Stop to review the chart.">컴퓨터 크롬에서 곡을 다른 탭에 열고 처음에 멈춰 두세요. 이 페이지에서 탭 소리 공유를 누르고 재생 탭과 오디오를 선택한 뒤 곡을 재생하세요. 소리가 들어올 때부터 시간을 재요. 분석 종료를 누르면 코드표를 확인할 수 있어요.</p>
-    <p data-en="A link only opens the player. Some services restrict audio sharing. If there is no sound, play the song on a second device and listen via the mic with this page visible.">공유 링크는 재생 페이지를 여는 데 사용해요. 플레이어가 소리 공유를 제한할 수도 있어요. 소리가 들어오지 않으면 다른 기기에서 곡을 틀고 이 화면을 열어 둔 채 마이크로 들으세요.</p>
+    <p data-en="Some services restrict audio sharing. If there is no sound, play the song on a second device and listen via the mic with this page visible.">플레이어가 소리 공유를 제한할 수도 있어요. 소리가 들어오지 않으면 다른 기기에서 곡을 틀고 이 화면을 열어 둔 채 마이크로 들으세요.</p>
     <h3 data-en="Look up an existing chart">등록된 코드표 검색</h3>
     <p data-en="In Apple Music, choose Share Song, then Copy Link. Expand the chart search below the chart, paste the link and tap Find chords. Album links let you pick a track. This looks up an existing chart without accessing playback or the microphone.">Apple Music에서 노래 공유를 누르고 링크를 복사하세요. 코드표 아래의 검색 메뉴에 붙여넣고 코드표 찾기를 누르면 이미 등록된 코드표를 찾아요. 앨범 링크라면 수록곡을 고를 수 있어요. 재생 소리나 마이크를 사용하지 않아요.</p>
     <p data-en="Lookup sends the song or album ID and storefront to Apple and requests matching index files from MIDI Guitar on GitHub Pages. Charts may differ in key or arrangement and have no timing data.">검색할 때 Apple에 곡 또는 앨범 번호와 국가 코드를 보내고 GitHub Pages의 MIDI Guitar에서 일치하는 색인과 코드표 파일을 받아요. 코드표는 원곡과 조나 편곡이 다를 수 있고 재생 시간 정보는 없어요.</p>
@@ -1141,6 +1163,17 @@ const PublicToolsLanguage = (() => {
         if (!response.ok) throw new Error("Lookup failed: " + response.status);
         return response.json();
       }
+      // A pasted URL is never an audio source. Only use HTTPS preview URLs
+      // from Apple's response for the selected song and storefront.
+      function previewURL(value) {
+        if (typeof value !== "string") return "";
+        try {
+          const url = new URL(value);
+          if (url.protocol === "https:" && !url.username && !url.password && !url.port &&
+              /^(?:audio(?:-ssl)?\.itunes\.apple\.com|audio-ssl\.mzstatic\.com)$/.test(url.hostname)) return url.href;
+        } catch { /* Missing or malformed previews don't prevent chart lookup. */ }
+        return "";
+      }
       async function apple(link, signal, includeUS = true) {
         // Korean storefronts can list 아이유 / 밤편지 under the same track ID
         // that the US storefront lists as IU / Through the Night.
@@ -1158,6 +1191,7 @@ const PublicToolsLanguage = (() => {
             String(link.album ? row.collectionId : row.trackId) === link.id &&
             typeof row.trackName === "string" && typeof row.artistName === "string")
             .map(row => ({ id: String(row.trackId), title: row.trackName, artist: row.artistName, country,
+              preview: previewURL(row.previewUrl),
               link: /^https:\/\/music\.apple\.com\//.test(row.trackViewUrl) ? row.trackViewUrl
                 : "https://music.apple.com/" + country + "/song/" + row.trackId }));
         }));
@@ -1262,8 +1296,8 @@ const PublicToolsLanguage = (() => {
   <script id="stream-links">
     const StreamLinks = (() => {
       "use strict";
-      // A shared URL is just a shortcut to the player. Open only recognized
-      // music pages on a user gesture. Never request audio from the URL.
+      // Only open recognized players on a user gesture. The separate Apple
+      // preview flow looks up the track ID, never the supplied URL.
       function player(input) {
         const link = input.match(/https:\/\/[^\s<>"]+/i)?.[0].replace(/[').,\]]+$/, "");
         if (!link) return null;
@@ -1347,34 +1381,53 @@ const PublicToolsLanguage = (() => {
       const mobile = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
       $("share").hidden = mobile;
-      $("mic").classList.toggle("primary", mobile);
-      $("mobile-note").hidden = !mobile;
-      $("stream-summary").hidden = $("handoff-help").hidden = !mobile;
-      $("desktop-help").hidden = $("external-icon").hidden = mobile;
+      $("external-icon").hidden = mobile;
       const incoming = StreamLinks.player(new URLSearchParams(location.hash.slice(1)).get("listen") ?? "");
-      $("stream").open = !mobile || Boolean(incoming);
       $("stream-url").value = incoming ?? "";
       let linkStatus = "";
       function renderStream() {
-        if (mobile) $("stream-url").placeholder = text("곡 공유 링크 (선택)", "Song link (optional)");
+        if (mobile) $("stream-url").placeholder = text("Apple Music 곡 링크 붙여넣기", "Paste Apple Music song link");
+        const raw = $("stream-url").value.trim();
+        const preview = !raw || Boolean(AppleCharts.parseLink(raw)) || !StreamLinks.player(raw);
+        $("preview").hidden = $("preview-help").hidden = !preview;
+        $("desktop-help").hidden = preview || mobile;
+        $("handoff-help").hidden = preview || !mobile;
+        $("preview-action").textContent = task?.stage === "ready" ? text("미리듣기 재생", "Play preview") : text("듣고 채보", "Listen & scan");
         $("stream-action").textContent = mobile
-          ? navigator.share ? text("공유하기", "Share") : text("링크 복사", "Copy link")
+          ? navigator.share ? text("PC로 보내기", "Send to PC") : text("PC용 링크 복사", "Copy PC link")
           : text("새 탭에 열기", "Open in new tab");
         const messages = {
+          album: text("앨범 대신 채보할 노래의 ⋯ 메뉴에서 ‘노래 공유’ → ‘링크 복사’를 선택하세요.",
+            "Choose Share Song → Copy Link from the track’s menu, rather than sharing the album."),
+          song: text("Apple Music에서 ‘노래 공유’로 복사한 링크를 붙여넣으세요.", "Paste a link copied with Share Song in Apple Music."),
           invalid: text("Apple Music, YouTube, 멜론, 벅스, Spotify의 곡 링크를 넣어 주세요. 이미 곡을 열었다면 링크는 필요 없어요.",
             "Paste a song link from Apple Music, YouTube, Melon, Bugs or Spotify. Skip this if the song is already open."),
           copied: text("주소를 복사했어요. 컴퓨터 크롬에서 여세요.", "Link copied. Open it in Chrome on your computer."),
           manual: text("아래 주소를 복사해서 컴퓨터 크롬에서 여세요.", "Copy this link and open it in Chrome on your computer.")
         };
         $("stream-status").textContent = messages[linkStatus] ?? "";
-        $("stream-status").dataset.error = linkStatus === "invalid";
+        $("stream-status").dataset.error = ["invalid", "album", "song"].includes(linkStatus);
         $("handoff-link").hidden = linkStatus !== "manual";
       }
-      $("stream-url").oninput = () => { linkStatus = ""; renderStream(); };
+      $("stream-url").oninput = () => {
+        linkStatus = "";
+        if (problem.startsWith("preview")) showError("");
+        renderStream();
+      };
       $("stream-form").onsubmit = async event => {
         event.preventDefault();
+        if (task?.stage === "ready") { playPreview(task); return; }
+        if (task) return;
         const raw = $("stream-url").value.trim();
         const song = StreamLinks.player(raw);
+        const link = AppleCharts.parseLink(raw);
+        if (event.submitter !== $("stream-submit") && (link || !raw)) {
+          linkStatus = !link ? "song" : link.album ? "album" : "";
+          renderStream();
+          if (linkStatus) $("stream-url").focus();
+          else startPreview(link);
+          return;
+        }
         if (!song && (raw || !mobile)) {
           linkStatus = "invalid";
           renderStream();
@@ -1402,6 +1455,10 @@ const PublicToolsLanguage = (() => {
         if (linkStatus === "manual") $("handoff-link").select();
       };
       const errors = {
+        previewLookup: ["Apple에서 곡 정보를 불러오지 못했어요. 연결을 확인하고 다시 시도하세요.", "Could not reach Apple. Check your connection and try again."],
+        previewMissing: ["이 곡 링크에는 사용할 수 있는 미리듣기가 없어요. 다른 곡 링크나 음원 파일을 사용하세요.", "No preview is available for this song in the linked storefront. Try another song or open a file."],
+        previewPlay: ["미리듣기 소리를 읽을 수 없어요. Safari에서 다시 시도하거나 다른 곡을 선택하세요.", "Could not read the preview audio. Retry in Safari or choose another song."],
+        previewStopped: ["미리듣기가 중단됐어요. 이 페이지를 열어 둔 채 다시 시작하세요.", "Preview interrupted. Keep this page open and try again."],
         decode: ["파일을 읽지 못했어요. 이 브라우저에서 재생할 수 있는 MP3나 WAV 파일을 열어 주세요.", "Could not decode this file. Try an MP3 or WAV supported by your browser."],
         playback: ["재생할 수 없어요. 파일을 다시 열어 주세요.", "Playback failed. Try reopening the file."],
         secure: ["실시간 입력은 HTTPS 또는 로컬호스트에서 사용할 수 있어요.", "Live input requires HTTPS or localhost."],
@@ -1661,7 +1718,8 @@ const PublicToolsLanguage = (() => {
         if (track.parts) return;
         const time = track.url ? player.currentTime : live() ? track.duration : track.segments[track.index]?.start ?? 0;
         $("elapsed").textContent = clock(time);
-        $("total").textContent = live() ? "" : " / " + clock(track.duration);
+        const duration = live() ? task.limit : track.duration;
+        $("total").textContent = duration ? " / " + clock(track.kind === "preview" ? Math.round(duration) : duration) : "";
         $("seek").value = time;
         $("seek").setAttribute("aria-valuetext", clock(time, true));
         drawWave(time);
@@ -1671,12 +1729,38 @@ const PublicToolsLanguage = (() => {
         $("play").setAttribute("aria-label", playing ? text("일시 정지", "Pause") : text("재생", "Play"));
         $("play-icon").setAttribute("d", playing ? "M5 4h5v16H5zM14 4h5v16h-5z" : "M6 3v18l15-9z");
       }
+      function renderPreview() {
+        const song = task?.kind === "preview" ? task.song : track.song;
+        $("preview-info").hidden = !song;
+        if (!song) return;
+        $("preview-song").textContent = song.artist + " · " + song.title;
+        $("preview-song").href = $("preview-store").href = song.link;
+        const store = new URL(song.link);
+        store.searchParams.set("app", "itunes");
+        $("preview-itunes").href = store.href;
+        const badge = $("preview-badge");
+        const locale = text("ko-kr", "en-us");
+        const src = "https://toolbox.marketingtools.apple.com/api/v2/badges/listen-on-apple-music/badge/" + locale + "?size=250x83";
+        badge.alt = text("Apple Music에서 듣기", "Listen on Apple Music");
+        if (badge.src !== src) badge.src = src;
+      }
       function renderTask() {
         const searching = task?.kind === "lookup";
-        const waiting = task?.stage === "waiting";
+        const preview = task?.kind === "preview";
+        const waiting = task?.stage === "waiting" || (preview && !live());
+        const ready = task?.stage === "ready";
+        $("preview").disabled = Boolean(task) && !ready;
+        $("stream-url").disabled = preview;
+        renderStream();
+        renderPreview();
         $("waiting").hidden = !waiting;
         $("screen").hidden = $("sheet").hidden = waiting;
-        if (waiting) {
+        if (waiting && preview) {
+          $("waiting-title").textContent = ready ? text("미리듣기 준비 완료", "Preview ready") : text("미리듣기 준비 중", "Loading preview");
+          $("waiting-help").textContent = ready
+            ? text("위의 ‘미리듣기 재생’을 누르면 채보가 시작돼요.", "Tap Play preview above to start.")
+            : text("재생이 시작되면 이 화면에 코드가 표시돼요.", "Chords will appear here as the preview plays.");
+        } else if (waiting) {
           const tab = task.kind === "share";
           $("waiting-title").textContent = tab ? text("음악 탭에 연결됐어요", "Tab connected") : text("마이크를 켰어요", "Microphone on");
           $("waiting-help").textContent = task.quiet
@@ -1701,6 +1785,8 @@ const PublicToolsLanguage = (() => {
         if (!task || searching) return;
         $("stop").textContent = live() ? text("분석 종료", "Stop") : text("취소", "Cancel");
         const status = {
+          loading: text("Apple Music에서 곡 확인 중…", "Looking up the song…"),
+          ready: text("재생을 눌러 주세요", "Tap to play"),
           decoding: text("음원을 불러오는 중…", "Loading audio…"),
           analysing: text("코드를 찾는 중", "Finding chords") + " · " + task.percent + "%",
           asking: text("접근 허용을 기다리는 중…", "Waiting for permission…"),
@@ -1718,14 +1804,14 @@ const PublicToolsLanguage = (() => {
         $("capo").value = capo;
         for (const option of $("capo").options) option.text = fretLabel(Number(option.value));
         $("current-label").textContent = capo ? text("잡는 코드 · 카포 ", "Shape · Capo ") + capo : text("현재 코드", "Current chord");
-        $("tag").textContent = library ? text("코드표", "Chart") : file || track.kind === "demo"
+        $("tag").textContent = track.kind === "preview" ? text("미리듣기", "Preview") : library ? text("코드표", "Chart") : file || track.kind === "demo"
           ? track.kind === "demo" ? text("예시", "Sample") : text("파일", "File")
           : live() ? text("실시간", "Live") : text("완료", "Done");
         $("title").textContent = title();
         $("title").title = title();
-        $("wave").hidden = $("elapsed").parentElement.hidden = library;
+        $("elapsed").parentElement.hidden = library;
+        $("wave").hidden = library || (track.kind === "preview" && !live());
         $("apple-link").hidden = $("part-nav").hidden = $("credit").hidden = !library;
-        $("mobile-note").hidden = !mobile || library;
         if (library) {
           $("apple-link").href = track.link;
           $("part").replaceChildren(...track.parts.map((part, i) => new Option(sectionName(part), i)));
@@ -1733,7 +1819,8 @@ const PublicToolsLanguage = (() => {
         $("seek").hidden = $("transport").hidden = !file;
         $("seek").max = track.duration || 1;
         $("listen").hidden = file || library;
-        $("listen").textContent = live() ? text("소리가 들리면 코드가 표시돼요.", "Play music to see the chords.")
+        $("listen").textContent = track.kind === "preview" ? text("0:00은 미리듣기 시작 지점이에요.", "0:00 marks the start of the preview.")
+          : live() ? text("소리가 들리면 코드가 표시돼요.", "Play music to see the chords.")
           : track.kind === "demo" ? text("연습곡 준비 중…", "Preparing sample…") : text("실시간 소리는 저장하지 않아요.", "Live audio was not recorded.");
         $("offset").textContent = signed(track.shift);
         $("repeat").setAttribute("aria-pressed", track.loop);
@@ -1744,7 +1831,7 @@ const PublicToolsLanguage = (() => {
           : !track.segments.some(s => chordName(s) !== none) ? text("아직 뚜렷한 코드가 없어요. N.C.는 무음 또는 불분명한 구간이에요.", "No clear chords yet. N.C. indicates silence or an unclear chord.")
           : file ? text("코드를 누르면 해당 구간으로 이동해요. 잘못 잡힌 코드는 직접 수정할 수 있어요.", "Select a chord to jump to it. Use Edit to correct the selected chord.")
           : text("구간을 선택하고 추정한 코드를 수정할 수 있어요.", "Select a segment to review or edit the detected chord.");
-        renderStream(); renderTask(); renderChart(); renderPosition(); renderPlay(); showError(problem);
+        renderTask(); renderChart(); renderPosition(); renderPlay(); showError(problem);
       }
 
       function seek(time) {
@@ -1861,6 +1948,7 @@ const PublicToolsLanguage = (() => {
           track.segments.some(s => s.edited) ? text("직접 수정한 코드가 포함돼요.", "Includes user edits.") : "");
         const header = [title(), text("이조 ", "Transpose ") + signed(track.shift)];
         if (capo) header.push(capoLabel() + text(" · 잡는 코드 기준", " · Chord shapes relative to the capo"));
+        if (track.song) header.push(text("Apple Music 미리듣기 시작 기준", "Times relative to the Apple Music preview"), track.song.link);
         const content = [...header, "", ...lines].join("\r\n");
         const url = URL.createObjectURL(new Blob(["\ufeff", content], { type: "text/plain;charset=utf-8" }));
         const link = document.createElement("a");
@@ -2072,9 +2160,12 @@ const PublicToolsLanguage = (() => {
         const job = task;
         if (!job) return;
         task = null;
-        if (job.kind === "lookup") {
-          job.controller.abort();
-          lookupState = "";
+        job.controller?.abort();
+        if (job.kind === "lookup") lookupState = "";
+        if (job.media) {
+          job.media.pause();
+          job.media.removeAttribute("src");
+          job.media.load();
         }
         clearTimeout(job.quietTimer);
         closeStream(job.stream);
@@ -2085,20 +2176,32 @@ const PublicToolsLanguage = (() => {
         if (job.stage === "live") {
           job.tracker.finish();
           track.index = track.segments.length ? 0 : -1;
+          if (job.media && track.segments.length) {
+            track.index = Math.max(0, track.segments.findIndex(segment => segment.name !== none));
+          }
           track.peaks = [];
         }
         render();
       }
       function processLive(job, block) {
         if (task !== job) return;
+        if (job.media && (job.buffering || job.media.paused || !job.media.currentTime)) return;
         const peak = peakOf(block);
         // A connected audio track can deliver silence, even while a protected
         // player appears to play. Keep the previous chart until sound arrives.
         if (job.stage === "waiting") {
-          if (peak < .001) return;
+          if (peak < .001) {
+            // The preview clock starts with playback, including any quiet intro.
+            if (job.media) job.tracker.feed(block);
+            return;
+          }
           clearTimeout(job.quietTimer);
           job.stage = "live";
           const next = emptyTrack(job.kind);
+          if (job.song) {
+            next.name = job.song.artist + " · " + job.song.title;
+            next.song = job.song;
+          }
           next.segments = job.tracker.segments;
           next.peaks = Array(96).fill(0);
           replaceTrack(next);
@@ -2115,6 +2218,111 @@ const PublicToolsLanguage = (() => {
           ? text("입력 소리가 작거나 없어요. 재생과 볼륨을 확인해 주세요.", "Little or no sound. Check playback and volume.")
           : text("들리는 코드가 코드표에 추가돼요.", "Detected chords appear in the chart.");
         renderPosition();
+        if (job.media && track.duration >= job.limit) stop();
+      }
+      function failInput(job, key) {
+        if (task !== job) return;
+        stop();
+        showError(key);
+      }
+      async function loadWorklet(context) {
+        const source = new Blob([$("chord-input").textContent], { type: "text/javascript" });
+        const module = URL.createObjectURL(source);
+        try { await context.audioWorklet.addModule(module); }
+        finally { URL.revokeObjectURL(module); }
+      }
+      function connectTracker(job, source) {
+        const { context } = job;
+        const stride = Math.max(1, Math.round(context.sampleRate / 12000));
+        const tracker = job.tracker = new Tracker(context.sampleRate / stride);
+        job.source = source;
+        job.node = new AudioWorkletNode(context, "chord-input", {
+          channelCount: 1, channelCountMode: "explicit", processorOptions: { stride, hop: tracker.hop }
+        });
+        job.node.port.onmessage = event => processLive(job, event.data);
+        job.node.onprocessorerror = () => failInput(job, job.media ? "previewPlay" : "interrupted");
+        source.connect(job.node).connect(context.destination);
+        job.stage = "waiting";
+      }
+
+      // Stream the public preview through a media element. Never fetch an
+      // audio buffer or route a microphone or a shared tab to the speakers.
+      function previewTimeout(job, key, ms) {
+        clearTimeout(job.quietTimer);
+        job.quietTimer = setTimeout(() => failInput(job, key), ms);
+      }
+      async function playPreview(job) {
+        job.stage = "waiting";
+        renderTask();
+        previewTimeout(job, "previewPlay", 15000);
+        try {
+          // Call both directly in the tap handler when Safari needs a retry.
+          await Promise.all([job.context.resume(), job.media.play()]);
+        } catch (error) {
+          if (task !== job) return;
+          if (error.name !== "NotAllowedError" || job.retried) { failInput(job, "previewPlay"); return; }
+          clearTimeout(job.quietTimer);
+          job.retried = true;
+          job.stage = "ready";
+          renderTask();
+        }
+      }
+      async function startPreview(link) {
+        if (task) return;
+        if (!window.isSecureContext) { showError("secure"); return; }
+        if (!AudioContext || !window.AudioWorkletNode) { showError("unavailable"); return; }
+        player.pause();
+        showError("");
+        const job = task = { kind: "preview", stage: "loading", controller: new AbortController(),
+          heard: 0, limit: 30, buffering: true };
+        renderTask();
+        previewTimeout(job, "previewLookup", 15000);
+        try {
+          // Unlock the context on the original tap, before waiting for Apple.
+          const context = job.context = new AudioContext();
+          const [songs] = await Promise.all([
+            AppleCharts.apple(link, job.controller.signal, false), context.resume(), loadWorklet(context)
+          ]);
+          if (task !== job) return;
+          const song = songs[0];
+          if (!song?.preview) { failInput(job, "previewMissing"); return; }
+          job.song = { title: song.title, artist: song.artist, link: song.link };
+          const media = job.media = new Audio();
+          media.crossOrigin = "anonymous";
+          media.preload = "none";
+          media.setAttribute("playsinline", "");
+          connectTracker(job, context.createMediaElementSource(media));
+          job.source.connect(context.destination);
+          media.onloadedmetadata = () => {
+            if (media.duration > 0) job.limit = Math.min(30, media.duration);
+          };
+          media.onwaiting = () => {
+            if (task !== job || job.stage === "ready") return;
+            job.buffering = true;
+            previewTimeout(job, "previewPlay", 15000);
+          };
+          media.onplaying = () => {
+            if (task !== job) return;
+            job.buffering = false;
+            if (live()) clearTimeout(job.quietTimer);
+            else previewTimeout(job, "previewPlay", 8000);
+          };
+          media.onerror = () => failInput(job, "previewPlay");
+          media.onpause = () => {
+            if (!media.ended) failInput(job, "previewStopped");
+          };
+          const finish = () => {
+            if (task !== job) return;
+            if (!live()) { failInput(job, "previewPlay"); return; }
+            stop();
+          };
+          media.onended = finish;
+          media.ontimeupdate = () => {
+            if (media.currentTime >= 30) finish();
+          };
+          media.src = song.preview;
+          await playPreview(job);
+        } catch { failInput(job, job.media ? "previewPlay" : "previewLookup"); }
       }
       async function startLive(kind) {
         if (task) return;
@@ -2126,11 +2334,7 @@ const PublicToolsLanguage = (() => {
         showError("");
         const job = task = { kind, stage: "asking", heard: 0 };
         renderTask();
-        const fail = key => {
-          if (task !== job) return;
-          stop();
-          showError(key);
-        };
+        const fail = key => failInput(job, key);
         try {
           const context = job.context = new AudioContext();
           // Ask in the click handler, before any await. Browsers require a video
@@ -2161,21 +2365,9 @@ const PublicToolsLanguage = (() => {
           });
           await Promise.all([permission, context.resume()]);
           if (task !== job) return;
-          const source = new Blob([$("chord-input").textContent], { type: "text/javascript" });
-          const module = URL.createObjectURL(source);
-          try { await context.audioWorklet.addModule(module); }
-          finally { URL.revokeObjectURL(module); }
+          await loadWorklet(context);
           if (task !== job) return;
-          const stride = Math.max(1, Math.round(context.sampleRate / 12000));
-          const tracker = job.tracker = new Tracker(context.sampleRate / stride);
-          job.source = context.createMediaStreamSource(job.stream);
-          job.node = new AudioWorkletNode(context, "chord-input", {
-            channelCount: 1, channelCountMode: "explicit", processorOptions: { stride, hop: tracker.hop }
-          });
-          job.node.port.onmessage = event => processLive(job, event.data);
-          job.node.onprocessorerror = () => fail("interrupted");
-          job.source.connect(job.node).connect(context.destination);
-          job.stage = "waiting";
+          connectTracker(job, context.createMediaStreamSource(job.stream));
           job.quietTimer = setTimeout(() => {
             if (task !== job || job.stage !== "waiting") return;
             job.quiet = true;
@@ -2199,6 +2391,7 @@ const PublicToolsLanguage = (() => {
       $("stop").onclick = stop;
       // Keep analysing when the user switches to the shared music tab.
       document.addEventListener("visibilitychange", () => {
+        if (document.hidden && task?.kind === "preview") failInput(task, "previewStopped");
         if (document.hidden && task?.kind === "mic") {
           stop();
           showError("background");
