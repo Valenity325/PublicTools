@@ -81,6 +81,64 @@ test("an absent, untrusted or invalid preview never becomes a playback URL", asy
   }
 });
 
+const source = { title: "잘 지내자, 우리", artist: "짙은(Zitten)" };
+const sample = { kind: "song", trackId: 1453181663, trackName: source.title, artistName: "짙은",
+  collectionName: "사랑의 단상", previewUrl: "https://audio-ssl.itunes.apple.com/song.m4a" };
+test("a Korean preview must match the artist, track and version even when a live performance ranks first", async () => {
+  const rows = [{ ...sample, trackId: 2, trackName: sample.trackName + " (Live)" },
+    { ...sample, trackId: 3, artistName: "로이킴" }, sample];
+  const controller = new AbortController();
+  const calls = [];
+  const api = charts(async (url, opts) => {
+    calls.push(url.pathname);
+    assert.equal(opts.signal, controller.signal);
+    assert.equal(opts.credentials, "omit");
+    assert.equal(opts.referrerPolicy, "no-referrer");
+    if (url.pathname === "/search") {
+      assert.equal(url.searchParams.get("country"), "us");
+      assert.equal(url.searchParams.get("term"), "짙은 잘 지내자, 우리");
+      assert.equal(url.searchParams.get("entity"), "song");
+      assert.equal(url.searchParams.has("media"), false);
+      return ok({ results: rows.map(r => ({ ...r, artistName: r.artistName === "짙은" ? "Zitten" : "Roy Kim" })) });
+    }
+    assert.equal(url.searchParams.get("country"), "kr");
+    assert.equal(url.searchParams.get("id"), "2,3,1453181663");
+    return ok({ results: [...rows, { ...sample, trackId: 88 }] });
+  });
+  const result = await api.previews(source, controller.signal);
+  assert.deepEqual(calls, ["/search", "/lookup"]);
+  assert.equal(result.song.id, "1453181663");
+  assert.equal(result.song.country, "kr");
+  assert.equal(result.song.album, "사랑의 단상");
+});
+
+test("multiple releases and non-identical arrangements require selection, never automatic playback", async () => {
+  const result = rows => charts(async () => ok({ results: rows })).previews(source);
+  const duplicate = await result([sample, { ...sample, trackId: 2, collectionName: "싱글" }]);
+  assert.equal(duplicate.song, undefined);
+  assert.deepEqual(Array.from(duplicate.choices, s => s.album), ["사랑의 단상", "싱글"]);
+  const live = await result([{ ...sample, trackName: sample.trackName + " (Live)" }]);
+  assert.equal(live.song, undefined);
+  assert.equal(live.choices.length, 1);
+  for (const rows of [[], [{ ...sample, artistName: "최유리" }], [{ ...sample, previewUrl: "https://example.org/fake" }],
+    [{ ...sample, trackName: "다른 곡" }], [{ ...sample, kind: "music-video" }]]) {
+    assert.equal((await result(rows)).choices.length, 0);
+  }
+});
+
+test("an alternate search can find an indie release but cannot supply a non-Korean preview", async () => {
+  const requests = [];
+  const api = charts(async url => {
+    const country = url.searchParams.get("country");
+    requests.push(country);
+    if (country === "us") return ok({ results: [] });
+    return ok({ results: [{ ...sample, previewUrl: "https://audio-ssl.itunes.apple.com/" + country + ".m4a" }] });
+  });
+  const { song } = await api.previews(source);
+  assert.deepEqual(requests, ["us", "jp", "kr"]);
+  assert.equal(song.preview, "https://audio-ssl.itunes.apple.com/kr.m4a");
+});
+
 test("album lookup keeps track order, filters other albums and handles a missing storefront", async () => {
   const api = charts(async url => {
     if (url.searchParams.get("country") === "kr") throw new Error("unavailable");
