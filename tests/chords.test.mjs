@@ -22,7 +22,8 @@ function synth(rate, notes, seconds = 1, cents = 0) {
   return audio;
 }
 
-test("recognizes major, minor and seventh chords in all keys", () => {
+test("recognizes major, minor, seventh and suspended chords in all keys", () => {
+  assert.equal(chords.length, 84);
   for (const chord of chords) {
     const tracker = new Tracker(12000);
     const notes = chord.notes.map(p => 48 + chord.root + (p - chord.root + 12) % 12);
@@ -30,6 +31,68 @@ test("recognizes major, minor and seventh chords in all keys", () => {
     assert.deepEqual(Array.from(tracker.finish(), s => s.name), [chord.name], chord.name);
     assert.equal(transpose(transpose(chord.name, 5), -5), chord.name);
   }
+});
+
+test("the bass distinguishes suspended chords with identical pitch classes", () => {
+  for (const rate of [11025, 12000, 16000]) {
+    const tracker = new Tracker(rate);
+    // E, F#, B reordered to put B at the bottom, then resolve to B major.
+    for (const notes of [[40, 47, 54, 59], [35, 47, 52, 54], [35, 47, 51, 54]]) {
+      tracker.feed(synth(rate, notes, 1.4, -9));
+    }
+    const chart = tracker.finish();
+    assert.deepEqual(Array.from(chart, s => s.name), ["Esus2", "Bsus4", "B"]);
+    chart.forEach((s, i) => assert.ok(Math.abs(s.start - 1.4 * i) < .3, s.name + " at " + s.start));
+  }
+});
+
+test("suspensions resolve in the upper register and in picked accompaniment", () => {
+  for (const picked of [false, true]) {
+    const tracker = new Tracker(12000);
+    for (const step of [2, 4, 5, 4]) {
+      if (picked) {
+        for (const index of [0, 1, 2, 1, 0, 2, 1, 2]) {
+          tracker.feed(synth(tracker.rate, [[53, 53 + step, 72][index]], .25));
+        }
+      } else {
+        tracker.feed(synth(tracker.rate, [65, 65 + step, 72], .65));
+      }
+    }
+    assert.deepEqual(Array.from(tracker.finish(), s => s.name), ["Fsus2", "F", "Fsus4", "F"]);
+  }
+});
+
+test("two pitches do not establish a suspension, and silence or a solo note ends it", () => {
+  for (const interval of [2, 5, 7]) {
+    const tracker = new Tracker(12000);
+    tracker.feed(synth(tracker.rate, [48, 48 + interval], 1.5));
+    assert.deepEqual(Array.from(tracker.finish(), s => s.name), [none]);
+  }
+  const tracker = new Tracker(12000);
+  for (const notes of [[50, 57, 64], [], [50, 57, 67], [50]]) tracker.feed(synth(tracker.rate, notes));
+  assert.deepEqual(Array.from(tracker.finish(), s => s.name), ["Dsus2", none, "Dsus4", none]);
+});
+
+test("a fading third can sustain an established triad until silence", () => {
+  const tracker = new Tracker(12000);
+  tracker.feed(synth(tracker.rate, [48, 52, 55]));
+  const backing = synth(tracker.rate, [48, 55], 2);
+  const third = synth(tracker.rate, [52], 2);
+  tracker.feed(backing.map((v, i) => v + .1 * third[i]));
+  tracker.feed(synth(tracker.rate, []));
+  const segments = tracker.finish();
+  assert.deepEqual(Array.from(segments, s => s.name), ["C", none]);
+  assert.ok(Math.abs(segments[1].start - 3) < .2);
+});
+
+test("passing seconds and fourths do not displace an audible third", () => {
+  const tracker = new Tracker(12000);
+  for (const note of [67, 62, 65, 64, 67, 62]) {
+    const backing = synth(tracker.rate, [36, 48, 52, 55], .5);
+    const lead = synth(tracker.rate, [note], .5);
+    tracker.feed(backing.map((sample, i) => sample + 2.2 * lead[i]));
+  }
+  assert.deepEqual(Array.from(tracker.finish(), s => s.name), ["C"]);
 });
 
 test("strummed guitar changes, silence and timestamps survive different block sizes", () => {
@@ -128,9 +191,15 @@ test("live audio blocks stay in order across worklet render boundaries", () => {
   }
 });
 
-test("note names use the chord's thirds and consistent accidentals", () => {
+test("note spelling follows the chord degrees, including seconds and fourths", () => {
   assert.deepEqual(Array.from(tones("F#maj7")), ["F#", "A#", "C#", "E#"]);
   assert.deepEqual(Array.from(tones("Eb7")), ["Eb", "G", "Bb", "Db"]);
+  assert.deepEqual(Array.from(tones("Esus2")), ["E", "F#", "B"]);
+  assert.deepEqual(Array.from(tones("Bsus4")), ["B", "E", "F#"]);
+  assert.deepEqual(Array.from(tones("Bbsus4")), ["Bb", "Eb", "F"]);
+  assert.deepEqual(Array.from(tones("C#sus2")), ["C#", "D#", "G#"]);
+  assert.deepEqual(Array.from(tones("Gbsus4")), ["Gb", "Cb", "Db"]);
+  assert.equal(transpose("Gbsus4", -4), "Dsus4");
 });
 
 const { fingering, practiceTrack, rankCapos } = runInNewContext(
@@ -193,6 +262,8 @@ test("capo suggestions skip silence and unknown shapes, and match enharmonic cha
   assert.equal(mixed.skipped, 2);
   assert.equal(mixed.positions[0].fret, 4);
   assert.deepEqual(fingering("Gb", "guitar"), fingering("F#", "guitar"));
+  assert.deepEqual(fingering("Gbsus4", "ukulele"), fingering("F#sus4", "ukulele"));
+  assert.equal(rankCapos(["Esus2", "F#sus4", "Dbsus2"], "guitar").known, 3);
   assert.equal(rankCapos([none, "G/B"], "ukulele").positions.length, 0);
   assert.equal(rankCapos([], "guitar").positions.length, 0);
   assert.ok(rankCapos(["Am7"], "ukulele").positions.every(p => Number.isFinite(p.score)));

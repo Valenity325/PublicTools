@@ -642,7 +642,7 @@ const PublicToolsLanguage = (() => {
     <p data-en="Select the capo fret. The large chord names and diagrams show what to play relative to the capo. Small labels show what you will hear. To sound a D with a capo on fret 2, play a C shape. Transpose changes the target key. Neither control alters the audio.">카포를 끼운 프렛을 선택하세요. 큰 글씨와 운지 그림은 카포를 기준으로 잡는 코드예요. 작은 글씨는 연주할 때 실제로 울리는 코드예요. 예를 들어 2프렛에 카포를 끼우고 C를 잡으면 D가 울려요. 이조로 연주할 조를 바꿀 수 있어요. 원음 재생에는 영향을 주지 않아요.</p>
     <h3 data-en="Reading your chart">코드표 읽기</h3>
     <p data-en="Guitar practice is a 16-second example made in your browser. The analyser listens to the synthesized guitar and estimates the chords.">‘기타 연습곡’은 브라우저에서 기타 소리를 합성해 만든 16초짜리 예시예요. 이 소리도 채보 도구가 직접 분석해 코드표를 만들어요.</p>
-    <p data-en="The analyser estimates major, minor, 7, maj7 and m7 chords. N.C. marks silence or an unclear chord. Select a chord and choose Edit to correct it. Transposing changes the chart and fingerings only. Saved text files show sections for linked charts and timestamps for analysed audio.">장·단화음과 7, maj7, m7 코드를 추정해요. 무음이거나 코드가 불분명하면 N.C.로 표시해요. 코드를 선택한 뒤 수정할 수 있고, 이조하면 코드표와 운지법만 바뀌어요. 텍스트로 저장하면 링크로 찾은 코드표에는 구간 이름이, 소리를 분석한 코드표에는 시간이 표시돼요.</p>
+    <p data-en="The analyser estimates major, minor, 7, maj7, m7, sus2 and sus4 chords. It uses the bass to distinguish chords with the same notes, such as Esus2 and Bsus4. N.C. marks silence or an unclear chord. Select a chord and choose Edit to correct it. Transposing changes the chart and fingerings only. Saved text files show sections for linked charts and timestamps for analysed audio.">장·단화음과 7, maj7, m7, sus2, sus4 코드를 추정해요. Esus2와 Bsus4처럼 구성음이 같은 코드는 베이스를 참고해 구분해요. 무음이거나 코드가 불분명하면 N.C.로 표시해요. 코드를 선택한 뒤 수정할 수 있고, 이조하면 코드표와 운지법만 바뀌어요. 텍스트로 저장하면 링크로 찾은 코드표에는 구간 이름이, 소리를 분석한 코드표에는 시간이 표시돼요.</p>
     <div class="dialog-actions"><button data-close class="primary" data-en="Done">확인</button></div>
   </dialog>
   <dialog id="editor" aria-labelledby="edit-title">
@@ -654,6 +654,7 @@ const PublicToolsLanguage = (() => {
       <label><span data-en="Chord type">코드 종류</span><select id="quality">
         <option value="" data-en="Major">메이저</option><option value="m" data-en="Minor">마이너</option>
         <option value="7">7</option><option value="maj7">maj7</option><option value="m7">m7</option>
+        <option value="sus2">sus2</option><option value="sus4">sus4</option>
       </select></label>
     </div>
     <div class="dialog-actions"><button id="restore" data-en="Detected chord">분석값 복원</button><button data-close data-en="Cancel">취소</button><button class="primary" id="apply" data-en="Apply">적용</button></div>
@@ -663,22 +664,35 @@ const PublicToolsLanguage = (() => {
       "use strict";
 
       const roots = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
-      const qualities = { "": [0, 4, 7], m: [0, 3, 7], "7": [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10] };
+      const qualities = {
+        "": [0, 4, 7], m: [0, 3, 7], "7": [0, 4, 7, 10], maj7: [0, 4, 7, 11],
+        m7: [0, 3, 7, 10], sus2: [0, 2, 7], sus4: [0, 5, 7]
+      };
       const chords = roots.flatMap((name, root) => Object.entries(qualities).map(([suffix, intervals]) =>
-        ({ root, suffix, name: name + suffix, notes: intervals.map(i => (i + root) % 12) })));
+        ({ root, suffix, name: name + suffix, suspended: suffix.startsWith("sus"), notes: intervals.map(i => (i + root) % 12) })));
       const byName = new Map(chords.map(c => [c.name, c]));
       const none = "N.C.";
-      function transpose(name, semitones) {
+      function resolveChord(name) {
         const chord = byName.get(name);
+        if (chord) return chord;
+        // Imported charts may spell the same root Db instead of C#.
+        const match = /^([A-G])([b#])(.*)$/.exec(name);
+        if (!match) return;
+        const root = (roots.indexOf(match[1]) + (match[2] === "#" ? 1 : 11)) % 12;
+        return byName.get(roots[root] + match[3]);
+      }
+      function transpose(name, semitones) {
+        const chord = resolveChord(name);
         return chord ? roots[(chord.root + semitones % 12 + 12) % 12] + chord.suffix : none;
       }
       function tones(name) {
-        const chord = byName.get(name);
+        const chord = resolveChord(name);
         if (!chord) return [];
         const letters = "CDEFGAB";
         const base = letters.indexOf(name[0]);
         return chord.notes.map((pitch, i) => {
-          const letter = letters[(base + i * 2) % 7];
+          const steps = i === 1 && chord.suspended ? (chord.suffix === "sus2" ? 1 : 3) : i * 2;
+          const letter = letters[(base + steps) % 7];
           const alteration = (pitch - roots.indexOf(letter) + 18) % 12 - 6;
           return letter + (alteration < 0 ? "b" : "#").repeat(Math.abs(alteration));
         });
@@ -731,7 +745,7 @@ const PublicToolsLanguage = (() => {
 
           const chroma = new Float32Array(12);
           const peaks = [];
-          let bass = -1, bassStrength = 0, sum = 0;
+          let bass = -1, bassStrength = 0, lowNote = -1, sum = 0;
           for (let i = low; i <= high; i++) {
             const p = power[i];
             if (p < strongest * .003 || p <= power[i - 1] || p < power[i + 1]) continue;
@@ -750,6 +764,9 @@ const PublicToolsLanguage = (() => {
             peaks.push({ frequency, amplitude });
             weight = Math.pow(weight, .78) * (1 - 2.6 * (note - Math.round(note)) ** 2);
             if (frequency > 520) weight *= Math.sqrt(520 / frequency);
+            // Keep the octave of the lowest clear pitch, including voicings
+            // played entirely above the bass range.
+            if (lowNote < 0 && weight >= .3) lowNote = Math.round(note);
             if (frequency < 220 && weight / frequency > bassStrength) {
               bass = pitch;
               bassStrength = weight / frequency;
@@ -759,16 +776,16 @@ const PublicToolsLanguage = (() => {
           }
           if (!sum) return null;
           for (let i = 0; i < 12; i++) chroma[i] /= sum;
-          return { chroma, bass };
+          return { chroma, bass, lowNote, picked: chroma.some(v => v > .65) };
         }
-        classify(frames, center) {
+        classify(frames, center, previous) {
           // Keep attacks precise with a short window. A wider one collects the
           // separately picked notes of an arpeggio and de-emphasizes passing tones.
           const close = frames.slice(Math.max(0, center - 1), center + 2);
           if (close.filter(Boolean).length <= close.length / 2) return { name: none };
           const nearby = new Float32Array(12), context = new Float32Array(12);
           const bass = new Float32Array(12);
-          let count = 0, total = 0;
+          let count = 0, total = 0, lowest = Infinity, singleNotes = 0;
           for (let j = 0; j < frames.length; j++) {
             const frame = frames[j];
             if (!frame) continue;
@@ -777,12 +794,14 @@ const PublicToolsLanguage = (() => {
               context[i] += frame.chroma[i];
               if (local) nearby[i] += frame.chroma[i];
             }
+            if (frame.picked) singleNotes++;
+            if (frame.lowNote >= 0) lowest = Math.min(lowest, frame.lowNote);
             if (frame.bass >= 0) bass[frame.bass] += local ? 2 : 1;
             if (local) count++;
             total++;
           }
-          const sparse = nearby.filter(v => v >= .08 * count).length < 3 ||
-            frames[center]?.chroma.some(v => v > .65);
+          const picked = frames[center]?.picked;
+          const sparse = picked || nearby.filter(v => v >= .08 * count).length < 3;
           const blend = sparse ? .8 : .34;
           const chroma = new Float32Array(12);
           for (let i = 0; i < 12; i++) {
@@ -791,30 +810,57 @@ const PublicToolsLanguage = (() => {
             chroma[i] = nearby[i] * (1 - blend) + context[i] * blend;
             bass[i] /= total + count;
           }
+          // With individually picked strings or no clear bass register, use
+          // the lowest prominent note across the phrase instead of vote count.
+          const useLowest = picked || singleNotes > total / 2 || !bass.some(v => v >= .25);
           let best = none, bestScore = 0;
           let stable = false;
           for (const chord of chords) {
-            const [root, third, fifth, seventh] = chord.notes;
-            const a = chroma[root], b = chroma[third], c = chroma[fifth];
+            const [root, middle, fifth, seventh] = chord.notes;
+            const a = chroma[root], b = chroma[middle], c = chroma[fifth];
             const d = seventh === undefined ? 0 : chroma[seventh];
+            const rooted = bass[root] >= .5;
+            const shell = rooted && seventh !== undefined && c < .1;
+            // Hold an established major/minor chord while the third decays.
+            // Require the bass, fifth and some residual third. Silence, a
+            // solo note or a new bass cannot prolong the previous label.
+            const fading = previous === chord && rooted && !chord.suspended && seventh === undefined &&
+              c > .1 && a + c > .4 && context[middle] > .04;
             // Require actual harmonic evidence, not just the root of a single tone.
-            if (a < .09 || b < .08 || a + b + c + d < .56) continue;
-            if (sparse && nearby[root] + nearby[third] + nearby[fifth] < .54) continue;
+            if (a < .09 || b < (fading ? .04 : shell ? .06 : .08)) continue;
+            const minCoverage = fading || (rooted && chord.suspended) ? .5 : .56;
+            if (a + b + c + d < minCoverage) continue;
+            const local = nearby[root] + nearby[middle] + nearby[fifth];
+            if (sparse && local + (shell ? nearby[seventh] : 0) < .54) continue;
+            if (chord.suspended) {
+              // Csus2 and Gsus4 use exactly the same pitches. Choose by bass,
+              // not by which spelling appears first in the chord table.
+              const other = chord.suffix === "sus2" ? fifth : middle;
+              if (useLowest) {
+                if (lowest % 12 !== root) continue;
+              } else if (bass[root] < .35 || bass[root] <= bass[other]) continue;
+              // A sung second or fourth over a sounding third is not a suspension.
+              const third = Math.max(chroma[(root + 3) % 12], chroma[(root + 4) % 12]);
+              if (third >= .1 || third > b * .8 || context[middle] < .07) continue;
+            }
             if (seventh === undefined) {
               if (c < .052) continue;
             } else {
-              if (d < .12 || context[seventh] < (sparse ? .13 : .1) || (c < .04 && bass[root] < .5)) continue;
+              // A strong bass, third and sustained seventh can define a chord
+              // even when the accompaniment omits the fifth.
+              const sustained = shell ? .09 : sparse ? .13 : .1;
+              if (d < (shell ? .09 : .12) || context[seventh] < sustained || (c < .04 && !rooted)) continue;
               // An arpeggio may still contain the previous chord's last note
               // in the left half of the window. Require fresh seventh evidence.
               if (sparse && !frames.slice(center).some(f => f?.chroma[seventh] >= .15)) continue;
             }
             const score = a + b + c + d + Math.min(a, b, c) * .28 +
-              bass[root] * .19 - (seventh === undefined ? 0 : .12);
+              bass[root] * .24 - (seventh === undefined ? 0 : .12) - (chord.suspended ? .025 : 0);
             if (score > bestScore) {
               bestScore = score;
               best = chord.name;
-              stable = !sparse && nearby[root] > .12 && nearby[third] > .1 && nearby[fifth] > .08 &&
-                (seventh === undefined ? nearby[root] + nearby[third] + nearby[fifth] > .8 : bass[root] > .25 && a + b + c + d > .79);
+              stable = !sparse && nearby[root] > .12 && nearby[middle] > .1 && nearby[fifth] > .08 &&
+                (seventh === undefined ? local > .8 : bass[root] > .25 && a + b + c + d > .79);
             }
           }
           return { name: best, stable, sparse };
@@ -874,12 +920,20 @@ const PublicToolsLanguage = (() => {
           const index = this.next++;
           if (index > this.radius) this.frames.shift();
           const center = Math.min(this.radius, index);
-          const { name, stable, sparse } = this.spectrum.classify(this.frames, center);
           const last = this.segments.at(-1);
-          const prev = byName.get(last?.name), next = byName.get(name);
+          const prev = byName.get(last?.name);
+          const { name, stable, sparse } = this.spectrum.classify(this.frames, center, prev);
+          const next = byName.get(name);
           const related = chord => chord && next && chord.root === next.root && chord.notes[1] === next.notes[1];
           if (name !== this.pending) {
             let onset = next && this.frames[center - 1]?.attack ? index - 1 : index;
+            // If the bass changed before the other notes settled, align the
+            // chord with that change. Only use a continuous, observed run.
+            if (next && last && prev?.root !== next.root && this.frames[center]?.bass === next.root) {
+              let start = center;
+              while (start > 0 && this.frames[start - 1]?.bass === next.root) start--;
+              if (start > 0 && center - start >= 2) onset = index - (center - start);
+            }
             // With picked notes the root can sound well before the third.
             // Only backdate to a strong new root outside the previous chord.
             if (sparse && next && prev && !prev.notes.includes(next.root)) {
@@ -902,7 +956,10 @@ const PublicToolsLanguage = (() => {
           if (stable) this.clearFrames++;
           // A passing melody note can resemble a seventh. Require it to
           // persist longer than a clearly articulated chord change.
-          const required = related(prev) ? 7 : this.clearFrames >= 2 ? 3 : 5;
+          // Suspensions can resolve within a beat.
+          let required = next?.suspended ? 4 : 5;
+          if (related(prev)) required = 7;
+          else if (this.clearFrames >= 2) required = 3;
           if (name !== last?.name && this.count >= required) this.accept();
         }
         accept() {
@@ -926,49 +983,39 @@ const PublicToolsLanguage = (() => {
           return this.segments;
         }
       }
-      return { Tracker, chords, byName, roots, none, transpose, tones };
+      return { Tracker, chords, byName, roots, none, transpose, tones, resolveChord };
     })();
   </script>
   <script id="chord-music">
     const ChordMusic = (() => {
       "use strict";
       // Standard tuning, from low E on guitar or G on ukulele.
-      // Columns are major, minor, dominant seventh, major seventh and minor seventh.
+      const columns = ["", "m", "7", "maj7", "m7", "sus2", "sus4"];
       const shapes = {
         guitar: {
-          C: ["x32010", "x35543", "x32313", "x32000", "x35343"],
-          D: ["xx0232", "xx0231", "xx0212", "xx0222", "xx0211"],
-          E: ["022100", "022000", "020100", "021100", "020000"],
-          F: ["133211", "133111", "131211", "xx3210", "131111"],
-          G: ["320003", "355333", "320001", "320002", "353333"],
-          A: ["x02220", "x02210", "x02020", "x02120", "x02010"],
-          B: ["x24442", "x24432", "x21202", "x24342", "x24232"]
+          C: ["x32010", "x35543", "x32313", "x32000", "x35343", "x30033", "x33011"],
+          D: ["xx0232", "xx0231", "xx0212", "xx0222", "xx0211", "xx0230", "xx0233"],
+          E: ["022100", "022000", "020100", "021100", "020000", "024400", "022200"],
+          F: ["133211", "133111", "131211", "xx3210", "131111", "xx3011", "xx3311"],
+          G: ["320003", "355333", "320001", "320002", "353333", "3x0233", "3x0013"],
+          A: ["x02220", "x02210", "x02020", "x02120", "x02010", "x02200", "x02230"],
+          B: ["x24442", "x24432", "x21202", "x24342", "x24232", "x24422", "x24400"]
         },
         ukulele: {
-          C: ["0003", "0333", "0001", "0002", "3333"],
-          D: ["2220", "2210", "2223", "2224", "2213"],
-          E: ["1402", "0432", "1202", "1302", "0202"],
-          F: ["2010", "1013", "2313", "2413", "1313"],
-          G: ["0232", "0231", "0212", "0222", "0211"],
-          A: ["2100", "2000", "0100", "1100", "0000"],
-          B: ["4322", "4222", "2322", "3322", "2222"]
+          C: ["0003", "0333", "0001", "0002", "3333", "0233", "0013"],
+          D: ["2220", "2210", "2223", "2224", "2213", "2200", "0230"],
+          E: ["1402", "0432", "1202", "1302", "0202", "4422", "2402"],
+          F: ["2010", "1013", "2313", "2413", "1313", "0013", "3013"],
+          G: ["0232", "0231", "0212", "0222", "0211", "0230", "0233"],
+          A: ["2100", "2000", "0100", "1100", "0000", "2402", "2200"],
+          B: ["4322", "4222", "2322", "3322", "2222", "4122", "4422"]
         }
       };
-      function chordForShape(name) {
-        const chord = ChordEngine.byName.get(name);
-        if (chord) return chord;
-        // Imported charts may spell the same chord Db instead of C#.
-        const match = /^([A-G])([b#])(m|7|m7|maj7)?$/.exec(name);
-        if (!match) return;
-        const roots = ChordEngine.roots;
-        const root = (roots.indexOf(match[1]) + (match[2] === "#" ? 1 : 11)) % 12;
-        return ChordEngine.byName.get(roots[root] + (match[3] ?? ""));
-      }
       function fingering(name, instrument) {
-        const chord = chordForShape(name);
+        const chord = ChordEngine.resolveChord(name);
         if (!chord) return [];
         const { root, suffix } = chord;
-        const quality = ["", "m", "7", "maj7", "m7"].indexOf(suffix);
+        const quality = columns.indexOf(suffix);
         const options = shapes[instrument];
         // For accidentals move a closed or open position up one fret, including the nut.
         const shift = options[ChordEngine.roots[root]] ? 0 : 1;
@@ -999,7 +1046,7 @@ const PublicToolsLanguage = (() => {
         let known = 0, skipped = 0;
         for (const name of soundingChords) {
           if (name === ChordEngine.none) continue;
-          const chord = chordForShape(name);
+          const chord = ChordEngine.resolveChord(name);
           if (!chord) { skipped++; continue; }
           counts.set(chord.name, (counts.get(chord.name) ?? 0) + 1);
           known++;
