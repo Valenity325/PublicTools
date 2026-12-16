@@ -5,13 +5,16 @@
 - [도구 카탈로그](https://valenity325.github.io/PublicTools/)
 - [메트로놈](https://valenity325.github.io/PublicTools/tools/metronome/) · 탭 템포, 박자표 4종, 박 분할, 시스템 미디어 제어를 지원합니다. 숫자 1–4로 분할을, Q/W/E/R로 박자표를 바꿀 수 있습니다.
 - [현악기 튜너](https://valenity325.github.io/PublicTools/tools/tuner/) · 우쿨렐레(High G 또는 Low G), 표준 6현 기타, 바이올린을 조율합니다. **마이크 켜기**를 누르고 개방현을 하나씩 연주하면 줄 번호와 음정 차이(센트)가 표시됩니다. 줄을 직접 선택해 기준음을 들을 수도 있습니다.
-- [코드 채보](https://valenity325.github.io/PublicTools/tools/chords/) · 음악에서 시간별 코드 진행을 찾아 기타와 우쿨렐레 운지법을 보여 줍니다. 예시 연주로 먼저 써 보거나 직접 분석한 코드표를 수정하고 텍스트로 저장할 수 있습니다.
+- [코드 채보](https://valenity325.github.io/PublicTools/tools/chords/) · Apple Music 공유 링크로 코드표를 찾거나 음원에서 시간별 코드 진행을 분석합니다. 기타와 우쿨렐레 운지법을 보고 코드표를 수정하거나 텍스트로 저장할 수 있습니다.
 
 ## 코드 채보 사용하기
 
+- **Apple Music**에서 **노래 공유 → 링크 복사**를 선택하고 링크를 붙여넣은 뒤 **코드표 찾기**를 누르세요. 앨범 링크라면 수록곡을 고른 뒤 한 번 더 누르세요. 마이크나 Apple Music 로그인 없이 절과 후렴 등 구간별 코드를 볼 수 있습니다. 일치하는 자료가 없으면 네이버와 Google에서 곡명과 가수명으로 검색할 수 있습니다.
 - **음원 열기**에서 MP3, WAV 등 브라우저가 읽을 수 있는 파일을 선택하세요. 코드표에서 구간을 누르면 그 위치로 이동합니다. 반복 버튼으로 선택한 코드만 연습하거나 재생 속도를 바꿀 수 있습니다.
 - **탭 소리 공유**는 PC Chrome에서 사용하세요. 다른 탭에 음악을 준비하고 공유 창에서 그 탭을 선택한 뒤 오디오 공유를 켜세요. 분석을 시작한 뒤 곡을 재생하세요. 공유할 권한이 있는 소리만 사용하세요. 일부 플레이어는 소리 공유를 제한합니다.
-- **마이크**는 직접 연주한 소리나 다른 기기의 스피커 소리를 받습니다. 휴대폰에서는 저장한 파일 또는 마이크를 사용하세요. 휴대폰의 다른 앱에서 재생 중인 소리는 직접 받을 수 없습니다.
+- **마이크**는 직접 연주한 소리나 다른 기기의 스피커 소리를 받습니다. 휴대폰의 다른 앱에서 재생 중인 소리는 직접 받을 수 없습니다.
+
+링크 검색에는 인터넷 연결이 필요합니다. 곡 또는 앨범 번호와 국가 코드로 [Apple의 공개 조회 API](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/iTuneSearchAPI/LookupExamples.html)에서 곡 정보를 확인하고, [MIDI Guitar의 공개 색인](https://github.com/avivvax/midi-guitar#chordonomicon-song-index)에서 제목과 아티스트가 일치하는 코드표를 찾습니다. 원곡과 조나 편곡이 다를 수 있으며 재생 시간 정보는 없습니다. [Chordonomicon](https://huggingface.co/datasets/ailsntua/Chordonomicon) 자료([Kantarelis 외, 2024](https://doi.org/10.48550/arXiv.2410.22046))는 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)에 따라 비상업적으로만 사용하세요. 구간별로 재구성한 코드표와 저장 파일에 출처를 표시합니다.
 
 소리는 기기 안에서만 분석합니다. 실시간 입력은 녹음하지 않으므로 **분석 종료** 후에는 코드표만 남습니다. 페이지를 닫거나 새 분석을 시작하기 전에 필요한 코드표를 저장하세요. 마이크와 탭 공유에는 HTTPS 또는 localhost가 필요합니다.
 

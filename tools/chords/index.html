@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f7f8f3">
-  <meta name="description" content="음원 파일, 브라우저 탭 소리, 마이크 입력에서 코드 진행을 찾고 기타와 우쿨렐레 운지법을 확인하세요." data-en-content="Find chords in an audio file, browser tab or microphone input and follow along on guitar or ukulele.">
+  <meta name="description" content="Apple Music 노래 링크로 코드표를 찾거나 음원 파일, 탭 소리, 마이크로 코드 진행을 분석하세요." data-en-content="Look up a chord chart with an Apple Music song link or analyse a file, tab audio or microphone input.">
   <meta name="apple-mobile-web-app-title" content="코드 채보" data-en-content="Chord finder">
   <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
@@ -131,7 +131,7 @@ const PublicToolsLanguage = (() => {
     #language { width: 5.85rem; }
     main { padding-block: clamp(25px, 4vw, 53px) max(36px, env(safe-area-inset-bottom)); }
     .page-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 25px; }
-    #mobile-note { font-size: .85rem; color: var(--muted); margin: -3px 0 15px; }
+    #mobile-note { font-size: .83rem; color: var(--muted); margin: 0 0 12px; }
     h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.15; letter-spacing: -.07em; font-weight: 750; }
     button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 7px 14px; border-radius: 9px; border: 1px solid #cbd4c7; background: var(--paper); font-size: .92rem; font-weight: 630; white-space: nowrap; }
     svg { display: block; flex: none; width: 1.25em; height: 1.25em; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
@@ -140,6 +140,31 @@ const PublicToolsLanguage = (() => {
     .inputs, .actions, .bar, .steps, .transpose, .track, .track-info, footer, footer p, footer div, .dialog-actions, .transport, .scrub, #progress { display: flex; align-items: center; gap: 9px; }
     .inputs button { min-height: 46px; padding-inline: clamp(14px, 2vw, 21px); font-size: 1rem; }
     .inputs svg { width: 20px; height: 20px; }
+    #apple-form { margin: 0 0 17px; }
+    .lookup-row, .link-box, .part-nav, .part-actions, #apple-link, #alternatives { display: flex; align-items: center; gap: 9px; }
+    .link-box { flex: 1; min-width: 0; padding: 0 14px; background: var(--paper); border: 1px solid #bfcbbb; border-radius: 10px; color: var(--green); }
+    .link-box:focus-within { outline: 2px solid var(--green); outline-offset: 1px; }
+    #apple-url { width: 100%; min-width: 0; padding: 10px 0; border: none; outline: none; background: transparent; color: var(--ink); font-size: 1rem; }
+    #apple-url::placeholder { color: #677568; opacity: 1; font-size: .94rem; }
+    #find-chart { min-height: 46px; background: var(--green); border-color: var(--green); color: white; padding-inline: 20px; }
+    #lookup-status, #alternatives, #credit, #album-choice { margin-top: 10px; font-size: .86rem; color: var(--muted); overflow-wrap: anywhere; }
+    #lookup-status:empty { display: none; }
+    #lookup-status[data-error="true"] { color: #923c1c; }
+    #alternatives { flex-wrap: wrap; gap: 8px 18px; }
+    #alternatives a, #credit a, #guide a { color: var(--green); font-weight: 610; text-decoration: underline; text-underline-offset: 3px; }
+    #album-choice select { width: 100%; margin-top: 6px; padding: 10px; background: var(--paper); border-radius: 8px; border: 1px solid #bfcbbb; font-size: 1rem; }
+    #apple-link { flex: none; gap: 4px; font-size: .86rem; color: #d0e8b9; font-weight: 600; }
+    #apple-link svg { width: 16px; height: 16px; }
+    .part-nav { flex-direction: column; gap: 14px; padding: 12px 0; }
+    .part-nav label { font-size: .85rem; color: #c8dcca; }
+    #part { width: min(100%, 310px); padding: 9px 12px; font-size: 1rem; font-weight: 620; background: #254839; color: #f6ffed; border-radius: 8px; border: 1px solid #96b09c88; }
+    .part-actions button { border: 1px solid #cde3bf4d; background: #d7efbd14; color: #deedd7; padding: 0; width: 41px; }
+    #part-count { min-width: 6.5em; font: 530 .93rem/1.4 var(--mono); font-variant-numeric: tabular-nums; text-align: center; }
+    #no-shape { font-size: .85rem; color: #cee1c7; display: grid; place-items: center; min-height: 112px; }
+    #chart h3 { grid-column: 1/-1; margin: 6px 0 1px; font-size: .9rem; color: var(--muted); }
+    #chart .extended strong { font-size: .95rem; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+    #credit { border-top: 1px solid var(--line); padding-top: 11px; }
+    #symbol { display: block; padding: 9px; margin-top: 15px; width: 100%; border-radius: 8px; background: white; border: 1px solid #b8c7b6; }
     #error { margin: 0 0 14px; background: #fff1e5; color: #853711; border: 1px solid #ebc5a7; border-radius: 10px; padding: 12px 16px; font-size: .94rem; }
     .console { border: 1px solid #c7cfc1; border-radius: 22px; padding: 10px; background: linear-gradient(150deg,#e5eade,#f0f2eb 44%,#e3e9dc); box-shadow: inset 0 1px 0 #fff, 0 7px 18px -15px #29392b88; }
     .screen {
@@ -154,6 +179,7 @@ const PublicToolsLanguage = (() => {
     .track { grid-area: title; padding-bottom: 15px; border-bottom: 1px solid #b4c6ae40; min-width: 0; }
     .track-info { gap: 11px; min-width: 0; }
     #title { font-size: 1rem; font-weight: 610; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+    .library #title { white-space: normal; overflow-wrap: anywhere; }
     #tag { flex: none; display: inline-flex; align-items: center; gap: 6px; color: #d5e8c7; background: #d7efbd14; border: 1px solid #cde3bf4d; padding: 2px 9px; font-size: .78rem; font-weight: 630; border-radius: 6px; }
     .live #tag::before { content: ""; width: 7px; height: 7px; background: var(--orange); border-radius: 50%; }
     .time { font: 500 .94rem/1.5 var(--mono); letter-spacing: -.04em; white-space: nowrap; }
@@ -164,6 +190,7 @@ const PublicToolsLanguage = (() => {
     #current[data-size="3"] { font-size: clamp(3.25rem, 6vw, 4.65rem); }
     #current[data-size="4"] { font-size: clamp(2.2rem, 4.3vw, 3.2rem); }
     #current[data-size="5"] { font-size: clamp(1.8rem, 3.35vw, 2.55rem); }
+    #current[data-size="7"] { font-size: clamp(1.2rem, 2.6vw, 1.9rem); overflow-wrap: anywhere; }
     #notes { min-height: 1.35em; font: 500 clamp(.85rem, 1.25vw, 1rem)/1.3 var(--mono); color: #c5e99e; display: flex; gap: .35em; justify-content: center; align-items: center; }
     #notes span + span::before { content: "·"; margin-right: .35em; }
     .voicing { grid-area: shape; display: grid; justify-items: center; gap: 9px; padding-left: clamp(10px, 2.1vw, 28px); }
@@ -246,6 +273,21 @@ const PublicToolsLanguage = (() => {
       #chart strong { font-size: clamp(1.04rem, 2.6vw, 1.5rem); }
     }
     @media (max-width: 700px) {
+      #apple-form { margin-bottom: 12px; }
+      .lookup-row { gap: 6px; }
+      .link-box { gap: 6px; padding-inline: 10px 6px; }
+      .link-box svg { width: 17px; height: 17px; }
+      #find-chart { min-height: 43px; font-size: .86rem; padding-inline: 13px; }
+      #find-chart svg { display: none; }
+      #apple-url { padding-block: 9px; }
+      #apple-url::placeholder { font-size: .84rem; }
+      .part-nav { flex-direction: row; padding: 5px 0 0; gap: 8px; }
+      .part-nav label { display: none; }
+      .part-actions { gap: 5px; }
+      #part-count { min-width: 5.5em; font-size: .8rem; }
+      #part { min-width: 0; padding-inline: 6px; }
+      #apple-link { font-size: .75rem; }
+      #no-shape { min-height: 95px; }
       .wrap { width: min(100% - 30px, 550px); }
       .masthead .wrap { min-height: 56px; }
       main { padding-top: 21px; }
@@ -295,6 +337,9 @@ const PublicToolsLanguage = (() => {
       .dialog-actions button { padding-inline: 9px; font-size: .82rem; }
     }
     @media (max-width: 385px) {
+      .part-nav { flex-direction: column; }
+      #find-chart { padding-inline: 9px; }
+      .link-box svg { display: none; }
       .wrap { width: calc(100% - 18px); }
       .actions svg, :lang(en) .inputs svg { display: none; }
       .screen { padding-inline: 10px; }
@@ -348,13 +393,36 @@ const PublicToolsLanguage = (() => {
         </button>
       </div>
     </div>
-    <p id="mobile-note" hidden data-en="Open a saved file or use the microphone. This page can't access audio from other apps on your phone.">저장한 파일이나 마이크를 사용하세요. 휴대폰의 다른 앱에서 재생 중인 소리는 직접 가져올 수 없어요.</p>
+    <form id="apple-form" aria-label="Apple Music 코드표 찾기" data-en-label="Look up an Apple Music chord chart">
+      <div class="lookup-row">
+        <label class="link-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6m-4.5-2.5L13 4a5 5 0 0 1 7 7l-2.5 2.5m-11-3L4 13a5 5 0 0 0 7 7l2.5-2.5"/></svg>
+          <span class="sr-only" data-en="Paste an Apple Music song link">Apple Music 노래 공유 링크 붙여넣기</span>
+          <input type="search" id="apple-url" placeholder="Apple Music 노래 공유 링크" data-en-placeholder="Apple Music song link" inputmode="url" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="4096" aria-describedby="lookup-status">
+        </label>
+        <button id="find-chart" type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg>
+          <span id="find-label" data-en="Find chords">코드표 찾기</span>
+        </button>
+      </div>
+      <div id="album-choice" hidden>
+        <label for="album-track" data-en="Choose a track from the album, then select Find chords.">앨범에서 노래를 선택한 뒤 코드표 찾기를 누르세요.</label>
+        <select id="album-track"></select>
+      </div>
+      <p id="lookup-status" role="status" aria-live="polite"></p>
+      <div id="alternatives" hidden>
+        <a id="naver" target="_blank" rel="noopener noreferrer" data-en="Search Naver ↗">네이버에서 코드 검색 ↗</a>
+        <a id="web-search" target="_blank" rel="noopener noreferrer" data-en="Search Google ↗">Google에서 코드 검색 ↗</a>
+      </div>
+    </form>
+    <p id="mobile-note" hidden data-en="To find chords without a mic, copy the song link in Apple Music and paste it above.">마이크 없이 찾으려면 Apple Music에서 ‘노래 공유 → 링크 복사’를 누르고 위에 붙여넣으세요.</p>
     <p id="error" role="alert" hidden></p>
     <section class="console" id="console" aria-label="코드 분석기" data-en-label="Chord analyser">
       <div class="screen">
         <div class="track">
           <div class="track-info"><span id="tag"></span><strong id="title"></strong></div>
           <div class="time"><span id="elapsed">0:00</span><span id="total"></span></div>
+          <a id="apple-link" hidden target="_blank" rel="noopener noreferrer">Apple Music<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>
         </div>
         <div class="readout">
           <h2 data-en="Current chord">현재 코드</h2>
@@ -380,6 +448,15 @@ const PublicToolsLanguage = (() => {
             </label>
           </div>
           <p class="listen" id="listen" hidden></p>
+          <div class="part-nav" id="part-nav" hidden>
+            <label for="part" data-en="Jump to section">구간 이동</label>
+            <select id="part" aria-label="구간 이동" data-en-label="Jump to section"></select>
+            <div class="part-actions">
+              <button id="part-prev" aria-label="이전 코드" data-en-label="Previous chord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+              <span id="part-count"></span>
+              <button id="part-next" aria-label="다음 코드" data-en-label="Next chord"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+            </div>
+          </div>
           <audio id="audio" preload="metadata"></audio>
         </div>
         <div class="voicing">
@@ -388,6 +465,7 @@ const PublicToolsLanguage = (() => {
             <label><input class="sr-only" type="radio" name="instrument" value="ukulele"><span data-en="Ukulele">우쿨렐레</span></label>
           </fieldset>
           <svg id="diagram" viewBox="0 0 168 128" role="img"></svg>
+          <span id="no-shape" hidden data-en="No diagram available">운지 정보 없음</span>
         </div>
       </div>
       <div id="progress" role="status" hidden><span id="status"></span><button id="stop"></button></div>
@@ -416,6 +494,12 @@ const PublicToolsLanguage = (() => {
       </div>
       <div id="chart"></div>
       <p id="hint"></p>
+      <p id="credit" hidden>
+        <span data-en="Chord data">코드 자료</span> · <a href="https://huggingface.co/datasets/ailsntua/Chordonomicon" target="_blank" rel="noopener noreferrer">Chordonomicon</a>
+        (<a href="https://doi.org/10.48550/arXiv.2410.22046" target="_blank" rel="noopener noreferrer">Kantarelis et al., 2024</a>) ·
+        <a href="https://github.com/avivvax/midi-guitar#chordonomicon-song-index" target="_blank" rel="noopener noreferrer" data-en="MIDI Guitar index">MIDI Guitar 색인</a> ·
+        <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer" data-en="CC BY-NC 4.0 · Noncommercial">CC BY-NC 4.0 · 비상업용</a>
+      </p>
     </section>
     <footer>
       <p><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
@@ -436,18 +520,22 @@ const PublicToolsLanguage = (() => {
   </dialog>
   <dialog id="guide" aria-labelledby="guide-title">
     <h2 id="guide-title" data-en="How to use">사용 방법</h2>
+    <h3 data-en="Apple Music links">Apple Music 링크</h3>
+    <p data-en="In Apple Music, choose Share Song, then Copy Link. Paste the link and tap Find chords. Album links let you pick a track. This looks up an existing chart without accessing playback or the microphone.">Apple Music에서 노래 공유를 누르고 링크를 복사하세요. 위에 붙여넣고 코드표 찾기를 누르면 이미 등록된 코드표를 찾아요. 앨범 링크라면 수록곡을 고를 수 있어요. 재생 소리나 마이크를 사용하지 않아요.</p>
+    <p data-en="Lookup sends the song or album ID and storefront to Apple and requests matching index files from MIDI Guitar on GitHub Pages. Charts may differ in key or arrangement and have no timing data.">검색할 때 Apple에 곡 또는 앨범 번호와 국가 코드를 보내고 GitHub Pages의 MIDI Guitar에서 일치하는 색인과 코드표 파일을 받아요. 코드표는 원곡과 조나 편곡이 다를 수 있고 재생 시간 정보는 없어요.</p>
     <h3 data-en="Audio files">음원 파일</h3>
     <p data-en="Open a file such as an MP3 or WAV, or drop it on this page. Click a chord to jump to it. The loop button repeats the selected chord.">MP3나 WAV 파일을 열거나 이 페이지에 끌어 놓으세요. 코드를 누르면 해당 구간으로 이동해요. 반복 버튼을 켜면 선택한 구간만 반복해요.</p>
     <h3 data-en="Live input">실시간 입력</h3>
     <p data-en="On desktop Chrome, choose the player tab and share its audio. On a phone, the microphone picks up nearby music, such as a speaker on another device. It cannot tap into other apps. Live audio is never saved. Stop to edit the chart.">PC 크롬에서는 재생할 탭을 선택하고 탭 오디오 공유를 켜세요. 휴대폰 마이크는 직접 연주하거나 다른 기기의 스피커로 재생한 소리를 받아요. 같은 휴대폰의 다른 앱 소리는 직접 가져올 수 없어요. 실시간 소리는 저장하지 않으며, 분석을 끝내면 코드표를 수정할 수 있어요.</p>
     <h3 data-en="Reading your chart">코드표 읽기</h3>
-    <p data-en="The analyser estimates major, minor, 7, maj7 and m7 chords. N.C. marks silence or an unclear chord. Select a block and choose Edit to correct it. Transposing changes the chart and fingerings only. Save downloads a timed text file.">장·단화음과 7, maj7, m7 코드를 추정해요. 무음이거나 코드가 불분명하면 N.C.로 표시해요. 구간을 선택한 뒤 수정할 수 있고, 이조하면 코드표와 운지법만 바뀌어요. 저장하면 시간과 코드가 담긴 텍스트 파일을 받아요.</p>
+    <p data-en="The analyser estimates major, minor, 7, maj7 and m7 chords. N.C. marks silence or an unclear chord. Select a chord and choose Edit to correct it. Transposing changes the chart and fingerings only. Saved text files show sections for linked charts and timestamps for analysed audio.">장·단화음과 7, maj7, m7 코드를 추정해요. 무음이거나 코드가 불분명하면 N.C.로 표시해요. 코드를 선택한 뒤 수정할 수 있고, 이조하면 코드표와 운지법만 바뀌어요. 텍스트로 저장하면 링크로 찾은 코드표에는 구간 이름이, 소리를 분석한 코드표에는 시간이 표시돼요.</p>
     <div class="dialog-actions"><button data-close class="primary" data-en="Done">확인</button></div>
   </dialog>
   <dialog id="editor" aria-labelledby="edit-title">
     <h2 id="edit-title" data-en="Edit chord">코드 수정</h2>
     <p id="edit-range"></p>
-    <div class="fields">
+    <input id="symbol" hidden aria-label="코드 이름" data-en-label="Chord name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24">
+    <div class="fields" id="chord-fields">
       <label><span data-en="Root">근음</span><select id="root"></select></label>
       <label><span data-en="Chord type">코드 종류</span><select id="quality">
         <option value="" data-en="Major">메이저</option><option value="m" data-en="Minor">마이너</option>
@@ -753,6 +841,149 @@ const PublicToolsLanguage = (() => {
       return { fingering, practiceTrack };
     })();
   </script>
+  <script id="apple-charts">
+    const AppleCharts = (() => {
+      "use strict";
+      const indexBase = "https://avivvax.github.io/midi-guitar/cx/";
+      const validID = id => /^[1-9]\d{0,15}$/.test(id) && Number.isSafeInteger(Number(id));
+      function parseLink(input) {
+        // Shared text may include a title or tracking parameters. Only a country
+        // code and numeric catalog ID ever leave the page for the Apple lookup.
+        const raw = input.trim().match(/(?:^|[\s(<"'])((?:https:\/\/)?(?:(?:geo\.)?music|itunes)\.apple\.com\/[^\s<>"]+)/i);
+        if (!raw) return null;
+        const url = new URL(raw[1].replace(/^(?!https:)/i, "https://").replace(/[').,\]]+$/, ""));
+        const path = url.pathname.split("/").filter(Boolean);
+        const country = /^[a-z]{2}$/i.test(path[0]) ? path.shift().toLowerCase() : "us";
+        const type = path[0];
+        const songID = url.searchParams.get("i");
+        if (!["album", "song"].includes(type) && !(type === "playlist" && songID)) return null;
+        const id = type !== "song" && songID !== null ? songID : path.at(-1).replace(/^id/, "");
+        if (!validID(id)) return null;
+        return { country, id, album: type === "album" && !songID };
+      }
+
+      async function json(url, signal) {
+        const response = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal });
+        if (!response.ok) throw new Error("Lookup failed: " + response.status);
+        return response.json();
+      }
+      async function apple(link, signal, includeUS = true) {
+        // Korean storefronts can list 아이유 / 밤편지 under the same track ID
+        // that the US storefront lists as IU / Through the Night.
+        const countries = !includeUS || link.country === "us" ? [link.country] : [link.country, "us"];
+        const results = await Promise.allSettled(countries.map(async country => {
+          const url = new URL("https://itunes.apple.com/lookup");
+          url.searchParams.set("id", link.id);
+          url.searchParams.set("country", country);
+          if (link.album) {
+            url.searchParams.set("entity", "song");
+            url.searchParams.set("limit", "200");
+          }
+          const data = await json(url, signal);
+          return data.results.filter(row => row.kind === "song" && validID(row.trackId) &&
+            String(link.album ? row.collectionId : row.trackId) === link.id &&
+            typeof row.trackName === "string" && typeof row.artistName === "string")
+            .map(row => ({ id: String(row.trackId), title: row.trackName, artist: row.artistName, country,
+              link: /^https:\/\/music\.apple\.com\//.test(row.trackViewUrl) ? row.trackViewUrl
+                : "https://music.apple.com/" + country + "/song/" + row.trackId }));
+        }));
+        const songs = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
+        if (!songs.length && results.some(r => r.status === "rejected")) throw new Error("Apple lookup failed");
+        return songs;
+      }
+      const fold = s => s.normalize("NFKD").replace(/\p{M}/gu, "").normalize("NFC").toLowerCase().replace(/[’']/g, "");
+      const words = s => fold(s).match(/[\p{L}\p{N}]+/gu) ?? [];
+      const plain = s => words(s).join("");
+      const songKey = s => plain(s.replace(/\s*[(\[](?:feat\.?|ft\.?|featuring)\s+[^)\]]+[)\]]/ig, "")
+        .replace(/\s*(?:[-–—]|[(\[])\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?[)\]]?$/i, ""));
+      const artistKey = s => plain(s.replace(/^the\s+/i, ""));
+      function matchSong(rows, songs) {
+        // Prefer the complete credit, then allow an explicitly featured guest.
+        // Never choose a result by title alone, including covers and live versions.
+        let best = null, bestScore = 0;
+        const keys = songs.map(s => ({ artist: artistKey(s.artist), title: songKey(s.title), full: plain(s.title),
+          lead: artistKey(s.artist.split(/\s+(?:feat\.?|ft\.?|featuring)\s+/i)[0]) }));
+        for (const row of rows) {
+          const [id, title, artist] = row;
+          if (!Number.isSafeInteger(id) || id < 0 || !title || !artist) continue;
+          const name = artistKey(artist);
+          for (const key of keys) {
+            if (!name || (name !== key.artist && name !== key.lead)) continue;
+            if (!key.title || songKey(title) !== key.title) continue;
+            const score = (name === key.artist ? 3 : 1) + Number(plain(title) === key.full);
+            if (score > bestScore) { best = row; bestScore = score; }
+          }
+        }
+        return best;
+      }
+      function shard(manifest, kind, source) {
+        // The index subdivides frequent prefixes. Its manifest also lists short
+        // words that remain their own file even when longer words split further.
+        const tokens = words(source).sort((a, b) => b.length - a.length);
+        for (const word of tokens) {
+          if (word.length < manifest.minPrefix) continue;
+          let prefix = word.slice(0, manifest.minPrefix);
+          while (prefix.length < word.length && manifest.depth[kind][prefix] > prefix.length) {
+            prefix = word.slice(0, manifest.depth[kind][prefix]);
+          }
+          if (manifest.files[kind].includes(prefix)) {
+            const hex = Array.from(new TextEncoder().encode(prefix), n => n.toString(16).padStart(2, "0")).join("");
+            return kind + "/" + hex + ".json";
+          }
+        }
+        return null;
+      }
+
+      const notePattern = /^([A-G][b#]?)((?:maj|min|sus|dim|aug|add|alt|omit|no|6\/9|[mM0-9#b()+°Δø,\-])*)(?:\/([A-G][b#]?))?$/;
+      const validSymbol = name => name === "N.C." || (name.length <= 24 && notePattern.test(name));
+      function transpose(name, shift) {
+        if (!shift || name === "N.C.") return name;
+        const parts = notePattern.exec(name);
+        if (!parts) return name;
+        const move = note => {
+          const pitch = ChordEngine.roots.indexOf(note[0]) + (note[1] === "#" ? 1 : note[1] === "b" ? -1 : 0);
+          return ChordEngine.roots[(pitch + shift + 24) % 12];
+        };
+        return move(parts[1]) + parts[2] + (parts[3] ? "/" + move(parts[3]) : "");
+      }
+      function expand(body, key) {
+        // s stores the playing order and p stores each pattern once. These
+        // are chord changes without durations, never timestamps or beat counts.
+        if (!body || body.k !== key || !Array.isArray(body.s) || !Array.isArray(body.p)) throw new Error("Invalid chart");
+        const segments = [], parts = [];
+        for (const [label, ref] of body.s) {
+          if (typeof label !== "string" || typeof body.p[ref] !== "string") throw new Error("Invalid section");
+          const symbols = body.p[ref].trim().split(/\s+/);
+          if (symbols.some(s => !validSymbol(s)) || segments.length + symbols.length > 10000) throw new Error("Invalid progression");
+          parts.push({ label, index: segments.length, length: symbols.length });
+          for (const name of symbols) segments.push({ name, part: parts.length - 1 });
+        }
+        if (!segments.length) throw new Error("Empty chart");
+        return { parts, segments };
+      }
+      async function find(songs, signal) {
+        const manifest = await json(indexBase + "manifest.json", signal);
+        if (manifest.version !== 1 || !Number.isSafeInteger(manifest.perBody) || manifest.perBody <= 0) throw new Error("Unsupported index");
+        const read = path => json(indexBase + path + "?v=" + encodeURIComponent(manifest.built), signal);
+        const paths = new Set();
+        for (const song of songs) {
+          paths.add(shard(manifest, "a", song.artist));
+          paths.add(shard(manifest, "t", song.title));
+        }
+        paths.delete(null);
+        const lists = await Promise.allSettled(Array.from(paths, read));
+        const row = matchSong(lists.flatMap(r => r.status === "fulfilled" ? r.value : []), songs);
+        if (!row) {
+          if (lists.some(r => r.status === "rejected")) throw new Error("Index unavailable");
+          return null;
+        }
+        const [id, title, artist, key] = row;
+        const bodies = await read("c/" + Math.floor(id / manifest.perBody) + ".json");
+        return { ...expand(bodies[id % manifest.perBody], key), title, artist };
+      }
+      return { parseLink, apple, matchSong, shard, expand, find, transpose, validSymbol };
+    })();
+  </script>
   <script type="text/plain" id="chord-input">
     // Deliver a mono block every 100 ms, independent of animation frames and
     // background tab timers. The output is left silent to avoid monitoring the mic.
@@ -814,7 +1045,13 @@ const PublicToolsLanguage = (() => {
       let track = emptyTrack(), task = null, problem = "", animation = 0;
       let instrument = "guitar";
       const live = () => task?.stage === "live";
-      const chordName = segment => transpose(segment.edited ?? segment.name, track.shift);
+      const chordName = segment => (track.parts ? AppleCharts.transpose : transpose)(segment.edited ?? segment.name, track.shift);
+      function sectionName(part) {
+        const [name, n] = part.label.split(" ");
+        const names = { Intro: "전주", Chorus: "후렴", Bridge: "브리지", Outro: "후주", Solo: "솔로", Instrumental: "연주", Interlude: "간주", Song: "전체" };
+        if (name === "Verse") return text((n || 1) + "절", part.label);
+        return text((names[name] ?? name) + (n ? " " + n : ""), part.label);
+      }
       const signed = value => value > 0 ? "+" + value : String(value);
       const endOf = index => track.segments[index + 1]?.start ?? track.duration;
       const decimals = time => Math.round(time * 10);
@@ -902,16 +1139,19 @@ const PublicToolsLanguage = (() => {
         const segment = track.segments[index];
         const name = segment ? chordName(segment) : none;
         $("current").textContent = name === none ? "–" : name;
-        $("current").dataset.size = Math.min(5, name.length);
+        $("current").dataset.size = name.length > 6 ? 7 : Math.min(5, name.length);
         $("notes").replaceChildren(...ChordEngine.tones(name).map(note => {
           const span = document.createElement("span");
           span.textContent = note;
           return span;
         }));
+        const missing = Boolean(track.parts && !byName.has(name) && name !== none);
+        $("diagram").toggleAttribute("hidden", missing);
+        $("no-shape").hidden = !missing;
         drawDiagram(name);
         const chart = $("chart");
         chart.querySelector("[aria-current]")?.removeAttribute("aria-current");
-        const cell = chart.children[index];
+        const cell = chart.querySelector('[data-index="' + index + '"]');
         if (cell) {
           cell.setAttribute("aria-current", "true");
           const bounds = chart.getBoundingClientRect(), box = cell.getBoundingClientRect();
@@ -922,6 +1162,13 @@ const PublicToolsLanguage = (() => {
         track.index = index;
         $("prev").disabled = index <= 0;
         $("next").disabled = index >= track.segments.length - 1;
+        if (track.parts && segment) {
+          const part = track.parts[segment.part];
+          $("part").value = segment.part;
+          $("part-count").textContent = (index - part.index + 1) + " / " + part.length;
+          $("part-prev").disabled = $("prev").disabled;
+          $("part-next").disabled = $("next").disabled;
+        }
       }
       function renderChart(reset = true) {
         const chart = $("chart");
@@ -930,20 +1177,32 @@ const PublicToolsLanguage = (() => {
         for (let i = chart.childElementCount; i < track.segments.length; i++) {
           const segment = track.segments[i];
           const cell = document.createElement("button");
-          const stamp = document.createElement("time");
           const label = document.createElement("strong");
-          stamp.textContent = clock(segment.start, true);
+          if (track.parts) {
+            const part = track.parts[segment.part];
+            if (part.index === i) {
+              const heading = document.createElement("h3");
+              heading.textContent = sectionName(part);
+              cells.append(heading);
+            }
+          } else {
+            const stamp = document.createElement("time");
+            stamp.textContent = clock(segment.start, true);
+            cell.append(stamp);
+          }
           label.textContent = chordName(segment);
           cell.classList.toggle("unknown", label.textContent === none);
+          cell.classList.toggle("extended", label.textContent.length > 6);
           cell.dataset.index = i;
           cell.disabled = live();
-          cell.append(stamp, label);
+          cell.append(label);
           cells.append(cell);
         }
         chart.append(cells);
         showChord(live() ? track.segments.length - 1 : track.index);
       }
       function renderPosition() {
+        if (track.parts) return;
         const time = track.url ? player.currentTime : live() ? track.duration : track.segments[track.index]?.start ?? 0;
         $("elapsed").textContent = clock(time);
         $("total").textContent = live() ? "" : " / " + clock(track.duration);
@@ -957,14 +1216,19 @@ const PublicToolsLanguage = (() => {
         $("play-icon").setAttribute("d", playing ? "M5 4h5v16H5zM14 4h5v16h-5z" : "M6 3v18l15-9z");
       }
       function renderTask() {
-        $("progress").hidden = !task;
+        const searching = task?.kind === "lookup";
+        $("progress").hidden = !task || searching;
+        $("find-chart").disabled = Boolean(task) && !searching;
+        $("find-label").textContent = searching ? text("취소", "Cancel") : text("코드표 찾기", "Find chords");
+        $("apple-form").setAttribute("aria-busy", String(searching));
+        renderLookup();
         for (const id of ["open", "share", "mic", "play", "save", "edit", "demo", "down", "up", "offset"]) {
           $(id).disabled = Boolean(task) || (["save", "edit", "play"].includes(id) && !track.segments.length);
         }
         $("down").disabled ||= track.shift <= -11;
         $("up").disabled ||= track.shift >= 11;
         $("demo").hidden = track.kind === "demo" && !task;
-        if (!task) return;
+        if (!task || searching) return;
         $("stop").textContent = live() ? text("분석 종료", "Stop") : text("취소", "Cancel");
         const status = {
           decoding: text("음원을 불러오는 중…", "Loading audio…"),
@@ -975,20 +1239,30 @@ const PublicToolsLanguage = (() => {
         $("status").textContent = status[task.stage];
       }
       function render() {
-        const file = Boolean(track.url);
+        const file = Boolean(track.url), library = Boolean(track.parts);
         $("console").classList.toggle("live", live());
-        $("tag").textContent = file || track.kind === "demo"
+        $("console").classList.toggle("library", library);
+        $("tag").textContent = library ? text("코드표", "Chart") : file || track.kind === "demo"
           ? track.kind === "demo" ? text("예시", "Sample") : text("파일", "File")
           : live() ? text("실시간", "Live") : text("완료", "Done");
         $("title").textContent = title();
+        $("title").title = title();
+        $("wave").hidden = $("elapsed").parentElement.hidden = library;
+        $("apple-link").hidden = $("part-nav").hidden = $("credit").hidden = !library;
+        $("mobile-note").hidden = !mobile || library;
+        if (library) {
+          $("apple-link").href = track.link;
+          $("part").replaceChildren(...track.parts.map((part, i) => new Option(sectionName(part), i)));
+        }
         $("seek").hidden = $("transport").hidden = !file;
         $("seek").max = track.duration || 1;
-        $("listen").hidden = file;
+        $("listen").hidden = file || library;
         $("listen").textContent = live() ? text("소리가 들리면 코드가 표시돼요.", "Play music to see the chords.")
           : track.kind === "demo" ? text("연습곡 준비 중…", "Preparing sample…") : text("실시간 소리는 저장하지 않아요.", "Live audio was not recorded.");
         $("offset").textContent = signed(track.shift);
         $("repeat").setAttribute("aria-pressed", track.loop);
-        $("hint").textContent = live() ? text("분석을 종료하면 코드표를 수정하고 저장할 수 있어요.", "Stop listening to edit and save your chart.")
+        $("hint").textContent = library ? text("구간과 코드를 눌러 운지법을 확인하세요. 원곡과 조나 편곡이 다를 수 있어요.", "Select a section or chord to see the fingering. The key and arrangement may differ from the recording.")
+          : live() ? text("분석을 종료하면 코드표를 수정하고 저장할 수 있어요.", "Stop listening to edit and save your chart.")
           : track.shift ? text("코드표와 운지법만 이조돼요. 원음은 그대로 재생돼요.", "Transposition affects the chart and fingerings only.")
           : !track.segments.some(s => chordName(s) !== none) ? text("아직 뚜렷한 코드가 없어요. N.C.는 무음 또는 불분명한 구간이에요.", "No clear chords yet. N.C. indicates silence or an unclear chord.")
           : file ? text("코드를 누르면 해당 구간으로 이동해요. 잘못 잡힌 코드는 직접 수정할 수 있어요.", "Select a chord to jump to it. Use Edit to correct the selected chord.")
@@ -1034,6 +1308,9 @@ const PublicToolsLanguage = (() => {
       $("play").onclick = () => player.paused ? play() : player.pause();
       $("prev").onclick = () => select(track.index - 1);
       $("next").onclick = () => select(track.index + 1);
+      $("part-prev").onclick = () => select(track.index - 1);
+      $("part-next").onclick = () => select(track.index + 1);
+      $("part").onchange = () => select(track.parts[$("part").value].index);
       $("repeat").onclick = () => {
         track.loop = !track.loop;
         $("repeat").setAttribute("aria-pressed", track.loop);
@@ -1064,17 +1341,29 @@ const PublicToolsLanguage = (() => {
         const segment = track.segments[track.index];
         const name = chordName(segment);
         const chord = byName.get(name);
-        $("edit-range").textContent = clock(segment.start, true) + " – " + clock(endOf(track.index), true) + " · " + name;
+        $("edit-range").textContent = track.parts ? sectionName(track.parts[segment.part]) + " · " + name
+          : clock(segment.start, true) + " – " + clock(endOf(track.index), true) + " · " + name;
+        $("chord-fields").hidden = Boolean(track.parts);
+        $("symbol").hidden = !track.parts;
+        $("symbol").value = name;
+        $("symbol").setCustomValidity("");
+        $("restore").textContent = track.parts ? text("원래 코드", "Original") : text("분석값 복원", "Detected chord");
         $("root").value = chord ? roots[chord.root] : none;
         $("quality").value = chord?.suffix ?? "";
         $("root").onchange();
         $("restore").disabled = !segment.edited;
         $("editor").showModal();
       };
+      $("symbol").oninput = () => $("symbol").setCustomValidity("");
       $("apply").onclick = () => {
         const root = $("root").value;
-        const name = root === none ? none : root + $("quality").value;
-        track.segments[track.index].edited = transpose(name, -track.shift);
+        const name = track.parts ? $("symbol").value.trim() : root === none ? none : root + $("quality").value;
+        if (track.parts && !AppleCharts.validSymbol(name)) {
+          $("symbol").setCustomValidity(text("Am, C/E, Gsus4 또는 N.C.처럼 입력하세요.", "Enter a chord such as Am, C/E, Gsus4 or N.C."));
+          $("symbol").reportValidity();
+          return;
+        }
+        track.segments[track.index].edited = (track.parts ? AppleCharts.transpose : transpose)(name, -track.shift);
         $("editor").close();
         render();
       };
@@ -1084,17 +1373,128 @@ const PublicToolsLanguage = (() => {
         render();
       };
       $("save").onclick = () => {
-        const lines = track.segments.map((s, i) => clock(s.start, true) + " – " + clock(endOf(i), true) + "\t" + chordName(s));
+        const lines = track.parts ? track.parts.flatMap(part => [
+          "[" + sectionName(part) + "]", track.segments.slice(part.index, part.index + part.length).map(chordName).join(" "), ""
+        ]) : track.segments.map((s, i) => clock(s.start, true) + " – " + clock(endOf(i), true) + "\t" + chordName(s));
+        if (track.parts) lines.push(track.link, "Chordonomicon · Kantarelis et al. (2024) · https://doi.org/10.48550/arXiv.2410.22046",
+          "https://huggingface.co/datasets/ailsntua/Chordonomicon · CC BY-NC 4.0 · https://creativecommons.org/licenses/by-nc/4.0/",
+          "Converted by MIDI Guitar · https://github.com/avivvax/midi-guitar · Reformatted in PublicTools",
+          track.segments.some(s => s.edited) ? text("직접 수정한 코드가 포함돼요.", "Includes user edits.") : "");
         const content = [title(), text("이조 ", "Transpose ") + signed(track.shift), "", ...lines].join("\r\n");
         const url = URL.createObjectURL(new Blob(["\ufeff", content], { type: "text/plain;charset=utf-8" }));
         const link = document.createElement("a");
-        link.download = title().replace(/\.[^.]+$/, "") + text("-코드표.txt", "-chords.txt");
+        link.download = (track.parts ? title() : title().replace(/\.[^.]+$/, "")) + text("-코드표.txt", "-chords.txt");
         link.href = url;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 30000);
       };
       document.querySelectorAll("[data-close]").forEach(button => button.onclick = () => button.closest("dialog").close());
       $("help").onclick = () => $("guide").showModal();
+
+      let albumSongs = [], lookupState = "", lookupSong = null;
+      function renderLookup() {
+        const status = $("lookup-status");
+        const name = lookupSong ? lookupSong.artist + " – " + lookupSong.title : "";
+        const messages = {
+          invalid: text("Apple Music의 노래 또는 앨범 공유 링크를 붙여넣으세요.", "Paste an Apple Music song or album link."),
+          apple: text("Apple에서 곡 정보를 확인하고 있어요…", "Looking up the song on Apple Music…"),
+          chart: text(name + " 코드표를 찾고 있어요…", "Looking for chords for " + name + "…"),
+          unknown: text("Apple에서 이 곡을 찾지 못했어요. 노래 공유 링크를 확인해 주세요.", "Apple did not return a song. Check the share link."),
+          missing: text(name + "에 일치하는 코드표가 없어요. 기존 코드표는 그대로예요.", "No matching chart for " + name + ". Your current chart is unchanged."),
+          offline: text("곡 정보를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.", "Couldn't load the song. Check your connection and retry."),
+          service: text(name + " 코드표를 불러오지 못했어요. 잠시 후 다시 시도하세요.", "Couldn't load the chart for " + name + ". Try again later.")
+        };
+        status.textContent = messages[lookupState] ?? "";
+        status.dataset.error = ["invalid", "unknown", "offline", "service"].includes(lookupState);
+        $("alternatives").hidden = !lookupSong || !["missing", "service"].includes(lookupState);
+        if (!$("alternatives").hidden) {
+          const term = lookupSong.artist + " " + lookupSong.title;
+          $("naver").href = "https://search.naver.com/search.naver?query=" + encodeURIComponent(term + " 기타 코드");
+          $("web-search").href = "https://www.google.com/search?q=" + encodeURIComponent(term + " chords");
+        }
+      }
+      function clearLookup() {
+        if (task?.kind === "lookup") stop();
+        lookupState = "";
+        lookupSong = null;
+        albumSongs = [];
+        $("album-choice").hidden = true;
+        $("album-track").replaceChildren();
+        renderLookup();
+      }
+      $("apple-url").oninput = clearLookup;
+      $("album-track").onchange = () => {
+        if (task?.kind === "lookup") stop();
+        lookupState = "";
+        renderLookup();
+      };
+      $("apple-form").onsubmit = async event => {
+        event.preventDefault();
+        if (task?.kind === "lookup") { stop(); return; }
+        if (task) return;
+        const link = AppleCharts.parseLink($("apple-url").value);
+        if (!link) {
+          lookupState = "invalid";
+          renderLookup();
+          $("apple-url").focus();
+          return;
+        }
+        $("apple-url").blur();
+        player.pause();
+        showError("");
+        const job = task = { kind: "lookup", controller: new AbortController() };
+        const timer = setTimeout(() => job.controller.abort(), 18000);
+        lookupSong = null;
+        lookupState = "apple";
+        renderTask();
+        try {
+          const songs = albumSongs.length ? albumSongs.filter(s => s.id === $("album-track").value)
+            : await AppleCharts.apple(link, job.controller.signal);
+          if (job !== task) return;
+          if (!songs.length) { lookupState = "unknown"; return; }
+          if (link.album && !albumSongs.length) {
+            const unique = [...new Set(songs.map(s => s.id))];
+            if (unique.length > 1) {
+              albumSongs = songs;
+              $("album-track").replaceChildren(...unique.map((id, i) => {
+                const s = songs.find(song => song.id === id);
+                return new Option((i + 1) + ". " + s.title + " · " + s.artist, id);
+              }));
+              $("album-choice").hidden = false;
+              lookupState = "";
+              $("album-track").focus();
+              return;
+            }
+          }
+          // Some storefronts return an album without its track list. For a
+          // selection from the US fallback, try the local title by track ID.
+          if (link.album && songs[0].country !== link.country) {
+            const local = await AppleCharts.apple({ country: link.country, id: songs[0].id }, job.controller.signal, false).catch(() => []);
+            if (task !== job) return;
+            songs.unshift(...local);
+          }
+          const song = lookupSong = songs[0];
+          lookupState = "chart";
+          renderLookup();
+          const result = await AppleCharts.find(songs, job.controller.signal);
+          if (job !== task) return;
+          if (!result) { lookupState = "missing"; return; }
+          lookupState = "";
+          const next = emptyTrack("apple");
+          next.name = song.artist + " · " + song.title;
+          next.link = song.link;
+          next.parts = result.parts;
+          next.segments = result.segments;
+          next.index = 0;
+          task = null;
+          replaceTrack(next);
+        } catch {
+          if (task === job) lookupState = lookupSong ? "service" : "offline";
+        } finally {
+          clearTimeout(timer);
+          if (task === job) { task = null; renderTask(); }
+        }
+      };
 
       function replaceTrack(next) {
         player.pause();
@@ -1104,6 +1504,7 @@ const PublicToolsLanguage = (() => {
           URL.revokeObjectURL(track.url);
         }
         track = next;
+        if (!track.parts) lookupState = "";
         if (track.url) {
           player.src = track.url;
           player.playbackRate = Number($("speed").value);
@@ -1190,6 +1591,10 @@ const PublicToolsLanguage = (() => {
         const job = task;
         if (!job) return;
         task = null;
+        if (job.kind === "lookup") {
+          job.controller.abort();
+          lookupState = "";
+        }
         closeStream(job.stream);
         job.source?.disconnect();
         job.node?.disconnect();

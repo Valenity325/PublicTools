@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { runInNewContext } from "node:vm";
+
+const page = readFileSync(new URL("../tools/chords/index.html", import.meta.url), "utf8");
+const script = id => page.match(new RegExp('<script id="' + id + '">([\\s\\S]*?)</script>'))[1];
+const implementation = [script("chord-engine"), script("apple-charts"), "AppleCharts"].join("\n");
+const charts = fetch => runInNewContext(implementation, { URL, TextEncoder, fetch });
+const ok = data => ({ ok: true, json: async () => data });
+const song = { artist: "IU", title: "Through the Night" };
+const manifest = { version: 1, built: "sample", perBody: 4, minPrefix: 2,
+  depth: { a: {}, t: { th: 3 } }, files: { a: ["iu"], t: ["th", "thr"] } };
+
+test("share links distinguish a selected track from its album and reject lookalike hosts", () => {
+  const { parseLink } = charts();
+  for (const input of [
+    "아이유 https://music.apple.com/kr/album/밤편지/50?l=ko&i=123&uo=4",
+    "https://music.apple.com/kr/song/123",
+    "music.apple.com/kr/song/don't-stop/123?ls=1",
+    "https://geo.music.apple.com/kr/playlist/list/pl.1?i=123",
+    "https://itunes.apple.com/kr/album/name/id50?i=123"
+  ]) {
+    assert.deepEqual({ ...parseLink(input) }, { country: "kr", id: "123", album: false });
+  }
+  assert.deepEqual({ ...parseLink("https://music.apple.com/album/title/50") },
+    { country: "us", id: "50", album: true });
+  for (const input of ["", "https://music.apple.com.example.org/kr/song/2", "https://example.org/music.apple.com/kr/song/2",
+    "https://music.apple.com/kr/artist/123", "https://music.apple.com/kr/playlist/pl.1",
+    "https://music.apple.com/kr/album/123?i=bad", "https://music.apple.com/us/song/9999999999999999"]) {
+    assert.equal(parseLink(input), null, input);
+  }
+});
+
+test("Apple lookup sends just the ID and country, uses localized versions of the same track and ignores unrelated rows", async () => {
+  const requests = [];
+  const controller = new AbortController();
+  const api = charts(async (url, options) => {
+    requests.push({ url: String(url), options });
+    const local = url.searchParams.get("country") === "kr";
+    const row = { kind: "song", trackId: 123, trackName: local ? "밤편지" : song.title, artistName: local ? "아이유" : song.artist };
+    return ok({ results: [row, { ...row, trackId: 321 }, { ...row, kind: "music-video" }] });
+  });
+  const result = await api.apple(api.parseLink("https://music.apple.com/kr/album/title/50?i=123&token=secret"), controller.signal);
+  assert.deepEqual(requests.map(r => r.url), ["https://itunes.apple.com/lookup?id=123&country=kr", "https://itunes.apple.com/lookup?id=123&country=us"]);
+  for (const { options } of requests) {
+    assert.equal(options.signal, controller.signal);
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.referrerPolicy, "no-referrer");
+  }
+  assert.deepEqual(Array.from(result, s => [s.id, s.artist, s.title]), [["123", "아이유", "밤편지"], ["123", song.artist, song.title]]);
+});
+
+test("album lookup keeps track order, filters other albums and handles a missing storefront", async () => {
+  const api = charts(async url => {
+    if (url.searchParams.get("country") === "kr") throw new Error("unavailable");
+    if (url.searchParams.get("entity") !== "song") return ok({ results: [] });
+    const row = { kind: "song", trackId: 5, collectionId: 50, trackName: "One", artistName: "Band" };
+    return ok({ results: [{ wrapperType: "collection" }, row, { ...row, trackId: 7, collectionId: 91 },
+      { ...row, trackId: 8, trackName: "Two" }] });
+  });
+  const result = await api.apple(api.parseLink("https://music.apple.com/kr/album/name/50"));
+  assert.deepEqual(Array.from(result, s => [s.id, s.title]), [["5", "One"], ["8", "Two"]]);
+});
+
+test("title alone never selects another artist, a different band or a live recording", () => {
+  const { matchSong } = charts();
+  const wrong = [[1, song.title, "Another Singer"], [2, song.title + " (Live)", "IU"], [3, "Night", "IU"]];
+  assert.equal(matchSong(wrong, [song]), null);
+  assert.equal(matchSong([[5, "Home", "One"]], [{ artist: "One & Two", title: "Home" }]), null);
+  const right = [4, "Through The Night", "IU"];
+  assert.equal(matchSong([...wrong, right], [{ artist: "아이유", title: "밤편지" }, song]), right);
+  assert.equal(matchSong([right], [{ artist: "IU", title: "Through the Night (2017 Remaster)" }]), right);
+  assert.equal(matchSong([[5, "Deja Vu", "Beyoncé"]], [{ artist: "Beyonce", title: "Déjà Vu (feat. Guest)" }])[0], 5);
+});
+
+test("lookup follows prefix splits and packed rows, preserving repeated sections without inventing times", async () => {
+  const paths = [];
+  const api = charts(async url => {
+    const path = new URL(url).pathname.split("/cx/")[1];
+    paths.push(path);
+    if (path === "manifest.json") return ok(manifest);
+    if (path === "a/6975.json") return { ok: false, status: 503 };
+    if (path === "t/746872.json") return ok([[9, song.title, song.artist, "G"]]);
+    if (path === "c/2.json") return ok([null, { k: "G", p: ["G D/F#", "Em7"], s: [["Verse", 0], ["Chorus", 1], ["Verse 2", 0]] }]);
+    throw new Error("Unexpected path");
+  });
+  assert.equal(api.shard(manifest, "t", "th"), "t/7468.json");
+  const result = await api.find([song, song]);
+  assert.deepEqual(paths, ["manifest.json", "a/6975.json", "t/746872.json", "c/2.json"]);
+  assert.deepEqual(Array.from(result.parts, part => [part.label, part.index, part.length]),
+    [["Verse", 0, 2], ["Chorus", 2, 1], ["Verse 2", 3, 2]]);
+  assert.deepEqual(Array.from(result.segments, s => s.name), ["G", "D/F#", "Em7", "G", "D/F#"]);
+  assert.equal(result.segments.some(s => "start" in s), false);
+});
+
+test("missing results, unavailable services and malformed chart data stay distinct", async () => {
+  const empty = charts(async url => ok(url.endsWith("manifest.json") ? manifest : []));
+  assert.equal(await empty.find([song]), null);
+  const down = charts(async url => String(url).endsWith("manifest.json") ? ok(manifest) : { ok: false, status: 503 });
+  await assert.rejects(down.find([song]), /Index unavailable/);
+  await assert.rejects(down.apple({ country: "us", id: "123" }), /Apple lookup failed/);
+  const data = { k: "G", p: ["G"], s: [["Verse", 0]] };
+  assert.throws(() => empty.expand(data, "C"), /Invalid chart/);
+  assert.throws(() => empty.expand({ ...data, s: [["Verse", 9]] }, "G"), /Invalid section/);
+  assert.throws(() => empty.expand({ ...data, p: ["G <script>"] }, "G"), /Invalid progression/);
+});
+
+test("extended chord symbols transpose both root and bass without losing their quality", () => {
+  const { transpose, validSymbol } = charts();
+  for (const name of ["G", "Bbm7", "F#m7/C#", "Cm(maj7)", "Abadd9", "B7sus4", "C6/9", "N.C."]) assert.ok(validSymbol(name), name);
+  for (const name of ["", "Garbage", "A/B/C", "C E", "<b>G</b>"]) assert.ok(!validSymbol(name), name);
+  assert.equal(transpose("F#m7/C#", 1), "Gm7/D");
+  assert.equal(transpose("Bbmaj7/D", -2), "Abmaj7/C");
+  assert.equal(transpose("Gb", 0), "Gb");
+  assert.equal(transpose("N.C.", 3), "N.C.");
+});
