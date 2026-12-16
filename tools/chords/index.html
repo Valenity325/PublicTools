@@ -1,0 +1,1309 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8f3">
+  <meta name="description" content="음원 파일, 브라우저 탭 소리, 마이크 입력에서 코드 진행을 찾고 기타와 우쿨렐레 운지법을 확인하세요." data-en-content="Find chords in an audio file, browser tab or microphone input and follow along on guitar or ukulele.">
+  <meta name="apple-mobile-web-app-title" content="코드 채보" data-en-content="Chord finder">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest" data-en-href="./manifest.en.webmanifest">
+  <title data-en="Chord finder · PublicTools">코드 채보 · PublicTools</title>
+  <script id="publictools-language">
+const PublicToolsLanguage = (() => {
+  "use strict";
+
+  const key = "PublicTools.language.v1";
+  const supported = value => value === "ko" || value === "en";
+  function readPreference(fallback = null) {
+    try {
+      const value = localStorage.getItem(key);
+      return supported(value) ? value : null;
+    } catch { return fallback; }
+  }
+  let preference = readPreference();
+
+  function resolveLanguage() {
+    if (preference) return preference;
+    const list = navigator.languages?.length ? navigator.languages : [navigator.language];
+    return list.map(tag => (tag || "").toLowerCase().split("-")[0]).find(supported) || "en";
+  }
+
+  function translations(root) {
+    const bindings = [];
+    for (const [marker, attribute] of Object.entries({
+      "data-en": "", "data-en-label": "aria-label", "data-en-title": "title",
+      "data-en-placeholder": "placeholder", "data-en-content": "content", "data-en-href": "href"
+    })) {
+      for (const element of root.querySelectorAll("[" + marker + "]")) {
+        bindings.push({ element, attribute, en: element.getAttribute(marker),
+          ko: attribute ? element.getAttribute(attribute) : element.textContent });
+      }
+    }
+    return bindings;
+  }
+
+  function apply(bindings, language) {
+    for (const binding of bindings) {
+      const { element, attribute } = binding;
+      const value = binding[language];
+      if (attribute) {
+        if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value);
+      } else if (element.textContent !== value) element.textContent = value;
+    }
+  }
+
+  const head = translations(document.head);
+  function updateHead(language) {
+    document.documentElement.lang = language;
+    apply(head, language);
+  }
+  updateHead(resolveLanguage());
+
+  function connect(picker, onChange) {
+    const body = translations(document.body);
+    let previous;
+    function refresh() {
+      const language = resolveLanguage();
+      picker.value = language;
+      if (language === previous) return;
+      previous = language;
+      updateHead(language);
+      apply(body, language);
+      onChange(language);
+    }
+    picker.addEventListener("change", () => {
+      preference = supported(picker.value) ? picker.value : null;
+      try {
+        if (preference) localStorage.setItem(key, preference);
+        else localStorage.removeItem(key);
+      } catch { /* File URLs and private browsing can still switch in memory. */ }
+      refresh();
+    });
+    function sync() { preference = readPreference(preference); refresh(); }
+    window.addEventListener("storage", event => { if (event.key === key || event.key === null) sync(); });
+    window.addEventListener("pageshow", event => { if (event.persisted) sync(); });
+    window.addEventListener("languagechange", refresh);
+    refresh();
+  }
+
+  return { connect, text: (ko, en) => document.documentElement.lang === "ko" ? ko : en };
+})();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f7f8f3;
+      --paper: #fffefa;
+      --ink: #222c25;
+      --muted: #59665b;
+      --line: #d4dbcf;
+      --green: #265144;
+      --orange: #ff965e;
+      --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+      font: 100%/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 280px; }
+    h1, h2, p, dl, dd, ol, fieldset { margin: 0; }
+    fieldset { border: 0; padding: 0; min-width: 0; }
+    a { color: inherit; text-decoration: none; }
+    button, select, input { font: inherit; color: inherit; }
+    button, select, label { -webkit-tap-highlight-color: transparent; }
+    button, select { cursor: pointer; }
+    button { touch-action: manipulation; }
+    button:disabled { opacity: .45; cursor: default; }
+    :focus-visible, input:focus-visible + span { outline: 3px solid #b24d22; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    .wrap { width: min(1080px, calc(100% - 80px)); margin-inline: auto; }
+    .masthead { border-bottom: 1px solid var(--line); }
+    .masthead .wrap { display: flex; justify-content: space-between; align-items: center; min-height: 66px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 750; letter-spacing: -.055em; }
+    .mark { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px; width: 32px; height: 32px; padding: 7px; border-radius: 8px; background: #263026; }
+    .mark i { border-radius: 1px; background: #eff3e7; }
+    .mark i:nth-child(2) { border-radius: 55% 55% 1px 1px; background: #ff8758; }
+    .select-wrap { position: relative; display: inline-flex; }
+    .select-wrap select { appearance: none; -webkit-appearance: none; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 7px 29px 7px 12px; min-height: 38px; font-size: .875rem; font-weight: 550; }
+    .select-wrap::after { content: ""; position: absolute; right: 12px; top: calc(50% - 4px); width: 6px; height: 6px; border: solid #59665b; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+    #language { width: 5.85rem; }
+    main { padding-block: clamp(25px, 4vw, 53px) max(36px, env(safe-area-inset-bottom)); }
+    .page-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 25px; }
+    #mobile-note { font-size: .85rem; color: var(--muted); margin: -3px 0 15px; }
+    h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.15; letter-spacing: -.07em; font-weight: 750; }
+    button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 7px 14px; border-radius: 9px; border: 1px solid #cbd4c7; background: var(--paper); font-size: .92rem; font-weight: 630; white-space: nowrap; }
+    svg { display: block; flex: none; width: 1.25em; height: 1.25em; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .solid { stroke: none; fill: currentColor; }
+    .primary { background: var(--orange); border-color: #e37f48; color: #2c241c; }
+    .inputs, .actions, .bar, .steps, .transpose, .track, .track-info, footer, footer p, footer div, .dialog-actions, .transport, .scrub, #progress { display: flex; align-items: center; gap: 9px; }
+    .inputs button { min-height: 46px; padding-inline: clamp(14px, 2vw, 21px); font-size: 1rem; }
+    .inputs svg { width: 20px; height: 20px; }
+    #error { margin: 0 0 14px; background: #fff1e5; color: #853711; border: 1px solid #ebc5a7; border-radius: 10px; padding: 12px 16px; font-size: .94rem; }
+    .console { border: 1px solid #c7cfc1; border-radius: 22px; padding: 10px; background: linear-gradient(150deg,#e5eade,#f0f2eb 44%,#e3e9dc); box-shadow: inset 0 1px 0 #fff, 0 7px 18px -15px #29392b88; }
+    .screen {
+      display: grid; align-items: center; grid-template-columns: minmax(140px, 20fr) minmax(240px, 58fr) minmax(180px, 22fr);
+      grid-template-areas: "title title title" "chord player shape"; gap: 22px 0;
+      background-color: #19362c; background-image: radial-gradient(#a2c88a16 .8px, transparent 1px), radial-gradient(ellipse at 37% 35%,#244839,#163127 85%); background-size: 5px 5px, 100% 100%;
+      color: #f0f5e7; border: 1px solid #10271f; border-radius: 14px; padding: 19px clamp(16px, 2.7vw, 30px) 25px;
+      box-shadow: inset 0 3px 8px #0c211e70, 0 1px 0 #fff;
+    }
+    .screen :focus-visible, .screen input:focus-visible + span { outline-color: #ffb38a; }
+    .track, .bar, footer, .transport, #progress { justify-content: space-between; }
+    .track { grid-area: title; padding-bottom: 15px; border-bottom: 1px solid #b4c6ae40; min-width: 0; }
+    .track-info { gap: 11px; min-width: 0; }
+    #title { font-size: 1rem; font-weight: 610; letter-spacing: -.02em; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+    #tag { flex: none; display: inline-flex; align-items: center; gap: 6px; color: #d5e8c7; background: #d7efbd14; border: 1px solid #cde3bf4d; padding: 2px 9px; font-size: .78rem; font-weight: 630; border-radius: 6px; }
+    .live #tag::before { content: ""; width: 7px; height: 7px; background: var(--orange); border-radius: 50%; }
+    .time { font: 500 .94rem/1.5 var(--mono); letter-spacing: -.04em; white-space: nowrap; }
+    #total { color: #b8cbb9; }
+    .readout { grid-area: chord; padding-right: clamp(8px, 1.6vw, 20px); text-align: center; }
+    .readout h2, #listen { font-size: .9rem; font-weight: 520; color: #cadaca; letter-spacing: -.02em; }
+    #current { display: block; margin: 9px 0 14px; font: 540 clamp(4.5rem, 8.8vw, 6.55rem)/1.05 "Helvetica Neue", Arial, sans-serif; letter-spacing: -.035em; }
+    #current[data-size="3"] { font-size: clamp(3.25rem, 6vw, 4.65rem); }
+    #current[data-size="4"] { font-size: clamp(2.2rem, 4.3vw, 3.2rem); }
+    #current[data-size="5"] { font-size: clamp(1.8rem, 3.35vw, 2.55rem); }
+    #notes { min-height: 1.35em; font: 500 clamp(.85rem, 1.25vw, 1rem)/1.3 var(--mono); color: #c5e99e; display: flex; gap: .35em; justify-content: center; align-items: center; }
+    #notes span + span::before { content: "·"; margin-right: .35em; }
+    .voicing { grid-area: shape; display: grid; justify-items: center; gap: 9px; padding-left: clamp(10px, 2.1vw, 28px); }
+    fieldset { display: flex; width: 100%; max-width: 190px; gap: 2px; border-radius: 8px; padding: 3px; background: #10281f99; border: 1px solid #a4bc9b42; }
+    fieldset label { position: relative; flex: 1; cursor: pointer; }
+    fieldset span { display: grid; align-items: center; text-align: center; min-height: 30px; border-radius: 5px; color: #c3d1c0; font-size: .84rem; font-weight: 600; white-space: nowrap; }
+    fieldset :checked + span { background: #dcebd4; color: #1d3a2e; }
+    #diagram { width: 100%; max-width: 166px; height: 128px; }
+    .player { grid-area: player; min-width: 0; border-inline: 1px solid #b4c6ae40; padding: 3px clamp(18px, 3vw, 36px); }
+    #wave { position: relative; margin: 0 auto 15px; }
+    #waveform { display: block; width: 100%; height: 109px; }
+    #seek { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    #wave:has(:focus-visible) { outline: 2px solid var(--orange); border-radius: 4px; }
+    .transport { min-height: 50px; gap: 4px; }
+    .scrub { gap: clamp(8px, 1.4vw, 19px); }
+    .transport button { background: transparent; color: #dfebd7; border: none; padding: 0; min-width: 34px; min-height: 36px; }
+    .transport svg { width: 23px; height: 23px; }
+    #repeat { width: 52px; justify-content: flex-start; padding-left: 4px; }
+    #repeat svg { width: 19px; height: 19px; }
+    #repeat[aria-pressed="true"] { color: var(--orange); }
+    #play { width: 50px; height: 50px; border-radius: 50%; background: var(--orange); color: #192f25; box-shadow: 0 2px 4px #0e231b50; }
+    #play svg { width: 25px; height: 25px; }
+    .speed select { appearance: none; background: #ffffff0c; border-radius: 7px; border: 1px solid #b4c6ae50; color: #e1ebd9; min-height: 34px; width: 52px; text-align: center; text-align-last: center; padding: 0; font-size: .85rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .speed option { background: var(--green); }
+    #listen { display: grid; place-items: center; text-align: center; min-height: 50px; }
+    #progress { padding: 10px 2px 1px 8px; font-size: .94rem; font-weight: 620; }
+    #stop { background: var(--green); color: #fff; padding-inline: 20px; }
+    .sheet { margin-top: 19px; padding: 21px 25px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); }
+    .bar h2, dialog h2 { font-size: 1.35rem; letter-spacing: -.05em; }
+    .bar { gap: 10px; flex-wrap: wrap; }
+    .actions { gap: 7px; }
+    .actions button { min-height: 37px; padding: 6px 12px; font-size: .875rem; gap: 6px; border-radius: 8px; }
+    .transpose { margin-right: 9px; color: var(--muted); font-size: .87rem; font-weight: 600; }
+    .steps { border: 1px solid #cbd4c7; gap: 0; border-radius: 8px; color: var(--ink); }
+    .steps button { border: 0; min-height: 35px; width: 34px; padding: 0; font: 500 1.05rem/1 var(--mono); background: transparent; }
+    #offset { font-size: .875rem; font-weight: 600; }
+    #save { background: var(--green); color: white; border-color: var(--green); }
+    #chart { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; max-height: 340px; overflow-y: auto; margin-top: 17px; scroll-padding: 8px; }
+    #chart button { position: relative; flex-direction: column; gap: 5px; padding: 11px 2px 13px; border-radius: 9px; border-color: #d8dfd3; background: #f3f5ef; }
+    #chart time { font: 480 .79rem/1.3 var(--mono); color: var(--muted); letter-spacing: -.02em; }
+    #chart strong { font: 620 clamp(1.28rem, 2.4vw, 1.75rem)/1.15 "Helvetica Neue", Arial, sans-serif; letter-spacing: -.055em; }
+    #chart [aria-current] { background: #244f40; border-color: #244f40; color: #fffef3; }
+    #chart [aria-current] time { color: #daebd6; }
+    #chart [aria-current]::after { content: ""; position: absolute; bottom: 0; width: 36%; height: 4px; background: var(--orange); border-radius: 3px 3px 0 0; }
+    #chart button:focus-visible { outline-offset: -3px; }
+    #chart .unknown strong { color: #728071; font-size: 1.16rem; }
+    #chart .unknown[aria-current] strong { color: #d4e4cd; }
+    #chart button:disabled { opacity: 1; }
+    #hint { margin-top: 13px; min-height: 1.5em; font-size: .86rem; color: var(--muted); }
+    footer { padding: 12px 4px; color: var(--muted); font-size: .84rem; flex-wrap: wrap; }
+    footer p { gap: 6px; }
+    footer div { gap: 16px; }
+    footer button { border: 0; background: none; color: var(--green); padding: 0; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #9eb1a4; }
+    dialog { width: min(450px, 100% - 28px); padding: 25px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 17px; }
+    dialog::backdrop { background: #0b241bbe; }
+    dialog h3 { margin: 17px 0 0; font-size: 1rem; }
+    dialog p, .fields label { font-size: .94rem; color: var(--muted); margin-top: 9px; line-height: 1.65; }
+    p { word-break: keep-all; overflow-wrap: anywhere; }
+    .dialog-actions { justify-content: flex-end; margin-top: 22px; flex-wrap: wrap; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+    .fields select { display: block; width: 100%; margin-top: 4px; border: 1px solid #b8c7b6; background: white; border-radius: 8px; padding: 8px; color: var(--ink); }
+    #restore { margin-right: auto; padding-inline: 0; border: 0; color: var(--green); }
+    .dragging .console { outline: 3px dashed var(--orange); outline-offset: 4px; }
+    @media (hover: hover) {
+      button:enabled:hover { filter: brightness(.955); }
+      #chart button:enabled:hover { border-color: #698c74; }
+      .transport button:enabled:hover:not(#play) { color: #ffb684; }
+      fieldset label:hover span { color: var(--orange); }
+    }
+    @media (max-width: 900px) {
+      .wrap { width: min(100% - 40px, 800px); }
+      .screen { padding-inline: 17px; grid-template-columns: minmax(114px, 18fr) minmax(248px, 56fr) minmax(150px, 26fr); }
+      .player { padding-inline: 15px; }
+      #notes { font-size: .77rem; gap: .2em; }
+      #notes span + span::before { margin-right: .2em; }
+      .scrub { gap: 3px; }
+      #repeat { width: 44px; }
+      .sheet { padding: 17px; }
+      #chart { gap: 6px; }
+      #chart strong { font-size: clamp(1.04rem, 2.6vw, 1.5rem); }
+    }
+    @media (max-width: 700px) {
+      .wrap { width: min(100% - 30px, 550px); }
+      .masthead .wrap { min-height: 56px; }
+      main { padding-top: 21px; }
+      .page-head { align-items: stretch; flex-direction: column; gap: 15px; margin-bottom: 14px; }
+      .inputs { gap: 6px; }
+      .inputs button { flex: 1; padding: 7px 5px; min-height: 43px; font-size: .9rem; gap: 5px; }
+      .inputs svg { width: 17px; height: 17px; }
+      .console { border-radius: 18px; padding: 7px; }
+      .screen { grid-template-areas: "title title" "chord shape" "player player"; grid-template-columns: 1fr 1fr; gap: 14px 0; padding: 13px 15px 16px; }
+      .track { padding-bottom: 10px; }
+      .track-info { gap: 7px; }
+      #title { font-size: .9rem; }
+      .time { font-size: .8rem; }
+      #tag { padding: 2px 6px; font-size: .73rem; }
+      .readout { padding-right: 0; }
+      #notes { font-size: .82rem; }
+      #current { margin: 5px 0 8px; }
+      .voicing { padding: 0; gap: 4px; }
+      fieldset { max-width: 163px; }
+      fieldset span { font-size: .76rem; min-height: 27px; }
+      #diagram { height: 105px; }
+      .player { border: 0; border-top: 1px solid #b4c6ae40; padding: 9px 0 0; }
+      #wave { margin-bottom: 5px; }
+      #waveform { height: 72px; }
+      .scrub { gap: 14px; }
+      #repeat { width: 52px; }
+      #play { width: 45px; height: 45px; }
+      .sheet { border-radius: 14px; margin-top: 12px; padding: 14px; }
+      .bar h2 { font-size: 1.14rem; }
+      .actions { gap: 5px; }
+      .actions button { padding: 5px 9px; gap: 4px; font-size: .82rem; }
+      .transpose { gap: 5px; margin-right: 1px; }
+      .steps button { width: 29px; }
+      #chart { grid-template-columns: repeat(4, minmax(0,1fr)); margin-top: 12px; max-height: 279px; }
+      #chart button { padding-block: 9px 11px; gap: 3px; }
+      #chart strong { font-size: clamp(1.15rem, 5vw, 1.42rem); }
+      #chart time { font-size: .73rem; }
+      #hint, footer { font-size: .8rem; }
+      footer { padding-block: 16px; gap: 2px 14px; }
+    }
+    @media (max-width: 490px) {
+      .transpose > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .actions button { padding-inline: 7px; }
+      :lang(en) .actions svg { display: none; }
+      .inputs button { font-size: .84rem; }
+      :lang(en) .inputs button { font-size: .8rem; }
+      .dialog-actions button { padding-inline: 9px; font-size: .82rem; }
+    }
+    @media (max-width: 385px) {
+      .wrap { width: calc(100% - 18px); }
+      .actions svg, :lang(en) .inputs svg { display: none; }
+      .screen { padding-inline: 10px; }
+      .sheet { padding: 11px; }
+      .steps button { width: 26px; }
+      #chart strong { font-size: 1.04rem; }
+      .inputs button { font-size: .78rem; }
+      .bar { gap: 7px; }
+      .readout { min-width: 0; }
+      .readout h2 { font-size: .8rem; }
+      #notes { font-size: .74rem; }
+      .scrub { gap: 4px; }
+    }
+    @media (max-width: 330px) {
+      .inputs svg { display: none; }
+      .screen { grid-template-columns: minmax(0, 1fr) minmax(125px, 1fr); }
+      #current { font-size: 3.4rem; }
+      #current[data-size="3"] { font-size: 2.6rem; }
+      #current[data-size="4"], #current[data-size="5"] { font-size: 1.45rem; }
+      #chart { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand" href="../../index.html" target="_top" aria-label="PublicTools 도구 카탈로그" data-en-label="PublicTools catalog">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span lang="en">PublicTools</span>
+      </a>
+      <label class="select-wrap"><span class="sr-only" data-en="Language">언어</span><select id="language">
+        <option value="ko" lang="ko">한국어</option><option value="en" lang="en">English</option><option value="auto" data-en="Use device language">기기 언어 사용</option>
+      </select></label>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="page-head">
+      <h1 data-en="Chord finder">코드 채보</h1>
+      <div class="inputs">
+        <input id="file" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.opus" hidden>
+        <button id="open" class="primary">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5a1 1 0 0 1 1-1h5l2 3h8a1 1 0 0 1 1 1v2M3 19h16l3-9H6z"/></svg>
+          <span data-en="Open file">음원 열기</span>
+        </button>
+        <button id="share">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M3 8h18M7 13v2m3-4v6m4-5v4m3-3v2"/></svg>
+          <span data-en="Tab audio">탭 소리 공유</span>
+        </button>
+        <button id="mic">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 18v4m-3 0h6"/></svg>
+          <span data-en="Microphone">마이크</span>
+        </button>
+      </div>
+    </div>
+    <p id="mobile-note" hidden data-en="Open a saved file or use the microphone. This page can't access audio from other apps on your phone.">저장한 파일이나 마이크를 사용하세요. 휴대폰의 다른 앱에서 재생 중인 소리는 직접 가져올 수 없어요.</p>
+    <p id="error" role="alert" hidden></p>
+    <section class="console" id="console" aria-label="코드 분석기" data-en-label="Chord analyser">
+      <div class="screen">
+        <div class="track">
+          <div class="track-info"><span id="tag"></span><strong id="title"></strong></div>
+          <div class="time"><span id="elapsed">0:00</span><span id="total"></span></div>
+        </div>
+        <div class="readout">
+          <h2 data-en="Current chord">현재 코드</h2>
+          <output id="current" aria-live="off">–</output>
+          <div id="notes"></div>
+        </div>
+        <div class="player">
+          <div id="wave">
+            <canvas id="waveform" aria-hidden="true"></canvas>
+            <input type="range" id="seek" min="0" max="1" value="0" step="0.01" aria-label="재생 위치" data-en-label="Playback position">
+          </div>
+          <div class="transport" id="transport">
+            <button id="repeat" aria-pressed="false" aria-label="현재 코드 구간 반복" data-en-label="Loop current chord" title="현재 코드 구간 반복" data-en-title="Loop current chord">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v2m6 10-4-4 4-4M5 18h12a4 4 0 0 0 4-4v-2"/></svg>
+            </button>
+            <div class="scrub">
+              <button id="prev" aria-label="이전 코드" data-en-label="Previous chord"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M5 5h2v14H5zM19 5v14L8 12z"/></svg></button>
+              <button id="play" aria-label="재생" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" id="play-icon" d="M6 3v18l15-9z"/></svg></button>
+              <button id="next" aria-label="다음 코드" data-en-label="Next chord"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M19 5h-2v14h2zM5 5v14l11-7z"/></svg></button>
+            </div>
+            <label class="speed"><span class="sr-only" data-en="Playback speed">재생 속도</span>
+              <select id="speed"><option value=".5">0.5×</option><option value=".75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+            </label>
+          </div>
+          <p class="listen" id="listen" hidden></p>
+          <audio id="audio" preload="metadata"></audio>
+        </div>
+        <div class="voicing">
+          <fieldset><legend class="sr-only" data-en="Chord diagram">운지법</legend>
+            <label><input class="sr-only" type="radio" name="instrument" value="guitar" checked><span data-en="Guitar">기타</span></label>
+            <label><input class="sr-only" type="radio" name="instrument" value="ukulele"><span data-en="Ukulele">우쿨렐레</span></label>
+          </fieldset>
+          <svg id="diagram" viewBox="0 0 168 128" role="img"></svg>
+        </div>
+      </div>
+      <div id="progress" role="status" hidden><span id="status"></span><button id="stop"></button></div>
+    </section>
+    <section class="sheet" aria-labelledby="chart-title">
+      <div class="bar">
+        <h2 id="chart-title" data-en="Chord chart">코드표</h2>
+        <div class="actions">
+          <div class="transpose">
+            <span data-en="Transpose">이조</span>
+            <div class="steps">
+              <button id="down" aria-label="코드 반음 내리기" data-en-label="Transpose chords down one semitone">−</button>
+              <button id="offset" aria-label="원래 조로 돌아가기" data-en-label="Reset transposition">0</button>
+              <button id="up" aria-label="코드 반음 올리기" data-en-label="Transpose chords up one semitone">+</button>
+            </div>
+          </div>
+          <button id="edit">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12q1-1 2 0l2 2q1 1 0 2L8 20l-5 1zM14 6l4 4"/></svg>
+            <span data-en="Edit">수정</span>
+          </button>
+          <button id="save">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+            <span data-en="Save">저장</span>
+          </button>
+        </div>
+      </div>
+      <div id="chart"></div>
+      <p id="hint"></p>
+    </section>
+    <footer>
+      <p><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+        <span data-en="Audio stays on this device.">소리는 이 기기 안에서만 분석해요.</span>
+      </p>
+      <div>
+        <button id="demo" data-en="Load sample">예시 불러오기</button>
+        <button id="help" data-en="How to use">사용 방법</button>
+      </div>
+    </footer>
+    <noscript>코드 채보를 사용하려면 자바스크립트를 켜 주세요. Enable JavaScript to find chords.</noscript>
+  </main>
+  <dialog id="share-info" aria-labelledby="share-title">
+    <h2 id="share-title" data-en="Share tab audio">탭 소리 공유</h2>
+    <p id="share-guide"></p>
+    <p data-en="Only share content you have permission to analyse. Some players block audio capture.">분석해도 되는 소리만 공유하세요. 일부 플레이어는 소리 공유를 제한해요.</p>
+    <div class="dialog-actions"><button data-close data-en="Close">닫기</button><button id="pick" class="primary" data-en="Choose tab">탭 선택</button></div>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <h2 id="guide-title" data-en="How to use">사용 방법</h2>
+    <h3 data-en="Audio files">음원 파일</h3>
+    <p data-en="Open a file such as an MP3 or WAV, or drop it on this page. Click a chord to jump to it. The loop button repeats the selected chord.">MP3나 WAV 파일을 열거나 이 페이지에 끌어 놓으세요. 코드를 누르면 해당 구간으로 이동해요. 반복 버튼을 켜면 선택한 구간만 반복해요.</p>
+    <h3 data-en="Live input">실시간 입력</h3>
+    <p data-en="On desktop Chrome, choose the player tab and share its audio. On a phone, the microphone picks up nearby music, such as a speaker on another device. It cannot tap into other apps. Live audio is never saved. Stop to edit the chart.">PC 크롬에서는 재생할 탭을 선택하고 탭 오디오 공유를 켜세요. 휴대폰 마이크는 직접 연주하거나 다른 기기의 스피커로 재생한 소리를 받아요. 같은 휴대폰의 다른 앱 소리는 직접 가져올 수 없어요. 실시간 소리는 저장하지 않으며, 분석을 끝내면 코드표를 수정할 수 있어요.</p>
+    <h3 data-en="Reading your chart">코드표 읽기</h3>
+    <p data-en="The analyser estimates major, minor, 7, maj7 and m7 chords. N.C. marks silence or an unclear chord. Select a block and choose Edit to correct it. Transposing changes the chart and fingerings only. Save downloads a timed text file.">장·단화음과 7, maj7, m7 코드를 추정해요. 무음이거나 코드가 불분명하면 N.C.로 표시해요. 구간을 선택한 뒤 수정할 수 있고, 이조하면 코드표와 운지법만 바뀌어요. 저장하면 시간과 코드가 담긴 텍스트 파일을 받아요.</p>
+    <div class="dialog-actions"><button data-close class="primary" data-en="Done">확인</button></div>
+  </dialog>
+  <dialog id="editor" aria-labelledby="edit-title">
+    <h2 id="edit-title" data-en="Edit chord">코드 수정</h2>
+    <p id="edit-range"></p>
+    <div class="fields">
+      <label><span data-en="Root">근음</span><select id="root"></select></label>
+      <label><span data-en="Chord type">코드 종류</span><select id="quality">
+        <option value="" data-en="Major">메이저</option><option value="m" data-en="Minor">마이너</option>
+        <option value="7">7</option><option value="maj7">maj7</option><option value="m7">m7</option>
+      </select></label>
+    </div>
+    <div class="dialog-actions"><button id="restore" data-en="Detected chord">분석값 복원</button><button data-close data-en="Cancel">취소</button><button class="primary" id="apply" data-en="Apply">적용</button></div>
+  </dialog>
+  <script id="chord-engine">
+    const ChordEngine = (() => {
+      "use strict";
+
+      const roots = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+      const qualities = { "": [0, 4, 7], m: [0, 3, 7], "7": [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10] };
+      const chords = roots.flatMap((name, root) => Object.entries(qualities).map(([suffix, intervals]) =>
+        ({ root, suffix, name: name + suffix, notes: intervals.map(i => (i + root) % 12) })));
+      const byName = new Map(chords.map(c => [c.name, c]));
+      const none = "N.C.";
+      function transpose(name, semitones) {
+        const chord = byName.get(name);
+        return chord ? roots[(chord.root + semitones + 12) % 12] + chord.suffix : none;
+      }
+      function tones(name) {
+        const chord = byName.get(name);
+        if (!chord) return [];
+        const letters = "CDEFGAB";
+        const base = letters.indexOf(name[0]);
+        return chord.notes.map((pitch, i) => {
+          const letter = letters[(base + i * 2) % 7];
+          const alteration = (pitch - roots.indexOf(letter) + 18) % 12 - 6;
+          return letter + (alteration < 0 ? "b" : "#").repeat(Math.abs(alteration));
+        });
+      }
+
+      // A 320 ms Hann window resolves low guitar notes. Zero-pad and interpolate
+      // spectral peaks so the pitches aren't restricted to FFT bin centres.
+      class Spectrum {
+        constructor(rate, length) {
+          const size = this.size = 2 ** Math.ceil(Math.log2(length));
+          this.hz = rate / size;
+          this.window = Float32Array.from({ length }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / length));
+          this.real = new Float32Array(size);
+          this.imag = new Float32Array(size);
+          this.power = new Float32Array(size / 2);
+          this.cos = Float32Array.from({ length: size / 2 }, (_, i) => Math.cos(2 * Math.PI * i / size));
+          this.sin = Float32Array.from({ length: size / 2 }, (_, i) => -Math.sin(2 * Math.PI * i / size));
+          this.reverse = new Uint32Array(size);
+          for (let i = 1; i < size; i++) this.reverse[i] = (this.reverse[i >> 1] >> 1) | ((i & 1) * (size >> 1));
+        }
+        transform(samples) {
+          const { size, real, imag, window, reverse, sin, cos, power } = this;
+          real.fill(0);
+          imag.fill(0);
+          for (let i = 0; i < window.length; i++) real[reverse[i]] = window[i] * samples[i];
+          for (let half = 1; half < size; half *= 2) {
+            const step = size / (half * 2);
+            for (let base = 0; base < size; base += 2 * half) {
+              for (let j = base, k = 0; j < base + half; j++, k += step) {
+                const other = j + half;
+                const r = real[other] * cos[k] - imag[other] * sin[k];
+                const i = real[other] * sin[k] + imag[other] * cos[k];
+                real[other] = real[j] - r; imag[other] = imag[j] - i;
+                real[j] += r; imag[j] += i;
+              }
+            }
+          }
+          for (let i = 0; i < power.length; i++) power[i] = real[i] ** 2 + imag[i] ** 2;
+          return power;
+        }
+        pitches(samples) {
+          const power = this.transform(samples);
+          const low = Math.ceil(53 / this.hz), high = Math.min(power.length - 2, Math.floor(1760 / this.hz));
+          let strongest = 0, total = 0;
+          for (let i = low; i <= high; i++) {
+            strongest = Math.max(strongest, power[i]);
+            total += power[i];
+          }
+          if (strongest < (this.window.length * .00015) ** 2 || strongest < total * .035) return null;
+
+          const chroma = new Float32Array(12);
+          const peaks = [];
+          let bass = -1, bassStrength = 0, sum = 0;
+          for (let i = low; i <= high; i++) {
+            const p = power[i];
+            if (p < strongest * .003 || p <= power[i - 1] || p < power[i + 1]) continue;
+            const l = Math.log(power[i - 1] / p), r = Math.log(power[i + 1] / p);
+            const frequency = (i + .5 * (l - r) / (l + r)) * this.hz;
+            const note = 69 + 12 * Math.log2(frequency / 440);
+            const pitch = Math.round(note) % 12;
+            const amplitude = Math.sqrt(p / strongest);
+            // Discount likely overtones before folding octaves into pitch classes.
+            let weight = amplitude;
+            for (const lower of peaks) {
+              const harmonic = Math.round(frequency / lower.frequency);
+              if (harmonic < 2 || harmonic > 8 || Math.abs(frequency - lower.frequency * harmonic) > frequency * .012) continue;
+              weight = Math.min(weight, Math.max(amplitude * .08, amplitude - lower.amplitude * 1.6 / harmonic));
+            }
+            peaks.push({ frequency, amplitude });
+            weight = Math.pow(weight, .78) * (1 - 2.6 * (note - Math.round(note)) ** 2);
+            if (frequency > 520) weight *= Math.sqrt(520 / frequency);
+            if (frequency < 220 && weight / frequency > bassStrength) {
+              bass = pitch;
+              bassStrength = weight / frequency;
+            }
+            chroma[pitch] += weight;
+            sum += weight;
+          }
+          if (!sum) return null;
+          for (let i = 0; i < 12; i++) chroma[i] /= sum;
+          return { chroma, bass };
+        }
+        classify(frames) {
+          // Pool adjacent frames before matching. Strummed notes don't arrive
+          // together and some strings ring for longer than others.
+          const voiced = frames.filter(Boolean);
+          if (voiced.length <= frames.length / 2) return none;
+          const chroma = new Float32Array(12);
+          const bass = new Float32Array(12);
+          for (const frame of voiced) {
+            for (let i = 0; i < 12; i++) chroma[i] += frame.chroma[i] / voiced.length;
+            if (frame.bass >= 0) bass[frame.bass] += 1 / voiced.length;
+          }
+          let best = none, bestScore = 0;
+          for (const chord of chords) {
+            const [root, third, fifth, seventh] = chord.notes;
+            const a = chroma[root], b = chroma[third], c = chroma[fifth];
+            const d = seventh === undefined ? 0 : chroma[seventh];
+            // Require actual harmonic evidence, not just the root of a single tone.
+            if (a < .09 || b < .08 || a + b + c + d < .56) continue;
+            if (seventh === undefined ? c < .052 : d < .12 || (c < .04 && bass[root] < .5)) continue;
+            const score = a + b + c + d + Math.min(a, b, c) * .28 +
+              bass[root] * .11 - (seventh === undefined ? 0 : .115);
+            if (score > bestScore) { bestScore = score; best = chord.name; }
+          }
+          return best;
+        }
+      }
+
+      // Files and live input use the same clock, window and change detector.
+      // Only keep a short audio window, even when a tab is shared for hours.
+      class Tracker {
+        constructor(rate) {
+          this.rate = rate;
+          this.hop = Math.round(rate / 10);
+          this.frame = new Float32Array(Math.round(.16 * rate) * 2);
+          this.spectrum = new Spectrum(rate, this.frame.length);
+          this.filled = this.frame.length / 2;
+          this.received = 0;
+          this.index = 0;
+          this.frames = [];
+          this.lastAttack = -Infinity;
+          this.segments = [];
+          this.pending = null;
+          this.count = 0;
+        }
+        get duration() { return this.received / this.rate; }
+        feed(data) {
+          this.received += data.length;
+          for (let i = 0; i < data.length;) {
+            const take = Math.min(data.length - i, this.frame.length - this.filled);
+            this.frame.set(data.subarray(i, i + take), this.filled);
+            this.filled += take;
+            i += take;
+            if (this.filled === this.frame.length) {
+              this.detect();
+              this.frame.copyWithin(0, this.hop);
+              this.filled -= this.hop;
+            }
+          }
+        }
+        detect() {
+          // Snap delayed pitch changes back to a nearby strum, so jumping to
+          // a chord includes its attack instead of starting on the sustain.
+          const center = this.frame.length / 2;
+          let before = 0, after = 0;
+          for (let i = 0; i < this.hop; i++) {
+            before += this.frame[center - i - 1] ** 2;
+            after += this.frame[center + i] ** 2;
+          }
+          if (after > 4 * before && after > .00001 * this.hop) this.lastAttack = this.index;
+          this.index++;
+          this.frames.push(this.spectrum.pitches(this.frame));
+          if (this.frames.length > 3) this.frames.shift();
+          if (this.index >= 2) this.decide(this.index - 2);
+        }
+        decide(index) {
+          const name = this.spectrum.classify(this.frames);
+          const onset = name !== none && this.lastAttack === index - 1 ? this.lastAttack : index;
+          const time = onset * this.hop / this.rate;
+          if (name !== this.pending) {
+            this.pending = name;
+            this.since = time;
+            this.count = 0;
+          }
+          this.count++;
+          // Ignore attacks and brief disagreements, then backdate to the change.
+          if (this.count === (name === none ? 4 : 3)) this.accept();
+        }
+        accept() {
+          const last = this.segments.at(-1);
+          if (last?.name === this.pending) return;
+          if (!last && this.pending !== none && this.since >= .3) this.segments.push({ start: 0, name: none });
+          this.segments.push({ start: this.segments.length ? this.since : 0, name: this.pending });
+        }
+        finish() {
+          while (this.index * this.hop < this.received) {
+            this.frame.fill(0, this.filled);
+            this.detect();
+            this.frame.copyWithin(0, this.hop);
+            this.filled = this.frame.length - this.hop;
+          }
+          if (this.index) {
+            this.frames = this.frames.slice(-2);
+            this.decide(this.index - 1);
+          }
+          if (!this.segments.length && this.received) {
+            if (this.count < 2) this.pending = none;
+            this.accept();
+          }
+          return this.segments;
+        }
+      }
+      return { Tracker, chords, byName, roots, none, transpose, tones };
+    })();
+  </script>
+  <script id="chord-music">
+    const ChordMusic = (() => {
+      "use strict";
+      // Standard tuning, from low E on guitar or G on ukulele.
+      // Columns are major, minor, dominant seventh, major seventh and minor seventh.
+      const shapes = {
+        guitar: {
+          C: ["x32010", "x35543", "x32313", "x32000", "x35343"],
+          D: ["xx0232", "xx0231", "xx0212", "xx0222", "xx0211"],
+          E: ["022100", "022000", "020100", "021100", "020000"],
+          F: ["133211", "133111", "131211", "xx3210", "131111"],
+          G: ["320003", "355333", "320001", "320002", "353333"],
+          A: ["x02220", "x02210", "x02020", "x02120", "x02010"],
+          B: ["x24442", "x24432", "x21202", "x24342", "x24232"]
+        },
+        ukulele: {
+          C: ["0003", "0333", "0001", "0002", "3333"],
+          D: ["2220", "2210", "2223", "2224", "2213"],
+          E: ["1402", "0432", "1202", "1302", "0202"],
+          F: ["2010", "1013", "2313", "2413", "1313"],
+          G: ["0232", "0231", "0212", "0222", "0211"],
+          A: ["2100", "2000", "0100", "1100", "0000"],
+          B: ["4322", "4222", "2322", "3322", "2222"]
+        }
+      };
+      function fingering(name, instrument) {
+        const chord = ChordEngine.byName.get(name);
+        if (!chord) return [];
+        const { root, suffix } = chord;
+        const quality = ["", "m", "7", "maj7", "m7"].indexOf(suffix);
+        const options = shapes[instrument];
+        // For accidentals move a closed or open position up one fret, including the nut.
+        const shift = options[ChordEngine.roots[root]] ? 0 : 1;
+        const shape = options[ChordEngine.roots[root - shift]][quality];
+        return Array.from(shape, f => f === "x" ? -1 : Number(f) + shift);
+      }
+
+      // Generate a short practice track locally. It goes through the file analyser,
+      // so the demo remains usable offline and never relies on a preset chart.
+      function practiceTrack() {
+        const rate = 24000;
+        const progression = ["C", "G", "Am", "Em", "F", "Dm", "G", "C"];
+        const samples = new Float32Array(progression.length * rate * 2);
+        const tuning = [40, 45, 50, 55, 59, 64];
+        progression.forEach((name, bar) => {
+          const frets = fingering(name, "guitar");
+          const end = (bar + 1) * 2 * rate;
+          for (const [beat, gain, up] of [[0, 1, false], [.75, .46, true], [1, .73, false], [1.5, .45, true]]) {
+            if (bar === progression.length - 1 && beat) continue;
+            frets.forEach((fret, string) => {
+              if (fret < 0 || (up && string < 2)) return;
+              const hz = 440 * 2 ** ((tuning[string] + fret - 69) / 12);
+              const start = (bar * 2 + beat) * rate + (up ? 5 - string : string) * 192;
+              const length = end - start;
+              for (let i = 0; i < length; i++) {
+                const t = i / rate, phase = 2 * Math.PI * hz * t;
+                const env = Math.min(1, i / 65, (length - i) / 700) * Math.exp(-2.9 * t);
+                samples[start + i] += .095 * gain * env * (Math.sin(phase) +
+                  Math.exp(-3 * t) * (.43 * Math.sin(2.001 * phase) + .24 * Math.sin(3.002 * phase) +
+                  .11 * Math.sin(4.004 * phase) + .09 * Math.sin(5.007 * phase)));
+              }
+            });
+          }
+        });
+        const bytes = new DataView(new ArrayBuffer(44 + samples.length * 2));
+        function tag(offset, text) {
+          for (let i = 0; i < text.length; i++) bytes.setUint8(offset + i, text.charCodeAt(i));
+        }
+        tag(0, "RIFF"); bytes.setUint32(4, bytes.byteLength - 8, true);
+        tag(8, "WAVEfmt "); bytes.setUint32(16, 16, true);
+        bytes.setUint16(20, 1, true); bytes.setUint16(22, 1, true);
+        bytes.setUint32(24, rate, true); bytes.setUint32(28, rate * 2, true);
+        bytes.setUint16(32, 2, true); bytes.setUint16(34, 16, true);
+        tag(36, "data"); bytes.setUint32(40, samples.length * 2, true);
+        samples.forEach((s, i) => bytes.setInt16(44 + 2 * i, Math.max(-1, Math.min(1, s)) * 32767, true));
+        return new Blob([bytes.buffer], { type: "audio/wav" });
+      }
+      return { fingering, practiceTrack };
+    })();
+  </script>
+  <script type="text/plain" id="chord-input">
+    // Deliver a mono block every 100 ms, independent of animation frames and
+    // background tab timers. The output is left silent to avoid monitoring the mic.
+    class ChordInput extends AudioWorkletProcessor {
+      constructor({ processorOptions: { stride, hop } }) {
+        super();
+        this.stride = stride;
+        this.block = new Float32Array(hop);
+        this.position = this.sum = this.count = 0;
+      }
+      process(inputs) {
+        const input = inputs[0][0];
+        if (!input) return true;
+        for (const sample of input) {
+          this.sum += sample;
+          if (++this.count < this.stride) continue;
+          this.block[this.position++] = this.sum / this.stride;
+          this.sum = this.count = 0;
+          if (this.position === this.block.length) {
+            this.port.postMessage(this.block);
+            this.position = 0;
+          }
+        }
+        return true;
+      }
+    }
+    registerProcessor("chord-input", ChordInput);
+  </script>
+  <script>
+    (() => {
+      "use strict";
+      const $ = id => document.getElementById(id);
+      const text = PublicToolsLanguage.text;
+      const { Tracker, byName, roots, none, transpose } = ChordEngine;
+      const player = $("audio");
+      const canvas = $("waveform");
+      const ctx = canvas.getContext("2d");
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const OfflineContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      // Some phones expose a screen picker without offering an audio track.
+      const mobile = navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      $("share").hidden = mobile;
+      $("mobile-note").hidden = !mobile;
+      const errors = {
+        decode: ["파일을 읽지 못했어요. 이 브라우저에서 재생할 수 있는 MP3나 WAV 파일을 열어 주세요.", "Could not decode this file. Try an MP3 or WAV supported by your browser."],
+        playback: ["재생할 수 없어요. 파일을 다시 열어 주세요.", "Playback failed. Try reopening the file."],
+        secure: ["실시간 입력은 HTTPS 또는 로컬호스트에서 사용할 수 있어요.", "Live input requires HTTPS or localhost."],
+        mic: ["마이크가 연결되어 있는지, 브라우저에서 사용을 허용했는지 확인하세요.", "Check that a microphone is connected and that the browser has permission to use it."],
+        share: ["탭 공유가 취소되었거나 차단됐어요. 브라우저의 공유 권한을 확인해 주세요.", "Tab sharing was cancelled or blocked. Check your browser permissions."],
+        surface: ["창이나 전체 화면 대신 음악이 재생되는 브라우저 탭을 선택하세요.", "Choose the browser tab playing the music instead of a window or the entire screen."],
+        silent: ["공유한 탭에 오디오가 없어요. 탭 오디오 공유를 켜고 다시 선택해 주세요.", "No audio track was shared. Enable tab audio and select the tab again."],
+        unavailable: ["이 브라우저에는 실시간 소리 분석 기능이 없어요. 음원 파일을 열어 주세요.", "Live audio analysis is unavailable in this browser. Open an audio file instead."],
+        interrupted: ["소리 입력이 중단됐어요. 지금까지 분석한 코드표를 확인하세요.", "Audio input ended. You can review the chart so far."]
+      };
+      function emptyTrack(kind = "demo") {
+        return { kind, name: "", duration: 0, segments: [], peaks: [], url: "", shift: 0, index: -1, loop: false };
+      }
+      let track = emptyTrack(), task = null, problem = "", animation = 0;
+      let instrument = "guitar";
+      const live = () => task?.stage === "live";
+      const chordName = segment => transpose(segment.edited ?? segment.name, track.shift);
+      const signed = value => value > 0 ? "+" + value : String(value);
+      const endOf = index => track.segments[index + 1]?.start ?? track.duration;
+      const decimals = time => Math.round(time * 10);
+      function clock(time, fraction = false) {
+        const tenths = fraction ? decimals(time) : Math.floor(time) * 10;
+        return Math.floor(tenths / 600) + ":" + String(Math.floor(tenths / 10) % 60).padStart(2, "0") +
+          (fraction ? "." + tenths % 10 : "");
+      }
+      function title() {
+        if (track.kind === "demo") return text("기타 연습곡", "Guitar practice");
+        if (track.kind === "mic") return text("마이크", "Microphone");
+        if (track.kind === "share") return text("브라우저 탭", "Browser tab");
+        return track.name;
+      }
+      function showError(key) {
+        problem = key;
+        $("error").hidden = !key;
+        $("error").textContent = key ? text(...errors[key]) : "";
+      }
+
+      function drawDiagram(name) {
+        const diagram = $("diagram");
+        const frets = ChordMusic.fingering(name, instrument);
+        diagram.replaceChildren();
+        diagram.setAttribute("aria-label", frets.length ? name + " · " + frets.map(f => f < 0 ? "×" : f).join(" ") : text("코드 없음", "No chord"));
+        if (!frets.length) return;
+        function add(tag, attrs) {
+          const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+          for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+          diagram.append(element);
+          return element;
+        }
+        const gap = instrument === "guitar" ? 24 : 31;
+        const left = 84 - gap * (frets.length - 1) / 2;
+        const first = Math.max(...frets) <= 4 ? 1 : Math.min(...frets.filter(f => f > 0));
+        const top = 24, step = 24;
+        if (first > 1) add("text", { x: left - 18, y: 41, fill: "#dcead9", stroke: "none", "font-size": 14 }).textContent = first;
+        for (let i = 0; i <= 4; i++) {
+          const y = top + i * step;
+          const nut = first === 1 && i === 0;
+          add("path", { d: "M" + left + " " + y + "H" + (168 - left), stroke: nut ? "#deebd6" : "#90ac97", "stroke-width": nut ? 4 : 1.3 });
+        }
+        frets.forEach((fret, i) => {
+          const x = left + i * gap;
+          add("path", { d: "M" + x + " 24V120", stroke: "#b9cbb4", "stroke-width": 1.5 - i * .1 });
+          if (fret === -1) add("path", { d: "M" + (x - 4) + " 6l8 8m0-8-8 8", stroke: "#d4e4ce" });
+          else if (!fret) add("circle", { cx: x, cy: 10, r: 4.5, stroke: "#d4e4ce" });
+          else add("circle", { cx: x, cy: top + step * (fret - first + .5), r: 8.3, stroke: "#254639", "stroke-width": 1, fill: "#ffa16d" });
+        });
+      }
+      function drawWave(position) {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        const { peaks, duration } = track;
+        const seekable = Boolean(track.url);
+        const progress = duration ? Math.min(1, position / duration) : 0;
+        const x = 2 + (w - 4) * progress;
+        const bars = Math.floor(w / 5);
+        const barWidth = w / bars;
+        ctx.fillStyle = "#c0d7bf27";
+        for (let i = 0; i < 9; i++) ctx.fillRect(Math.round((w - 1) * i / 8), 6, 1, h - 12);
+        ctx.fillRect(0, Math.floor(h / 2), w, 1);
+        for (let b = 0; b < bars; b++) {
+          const from = Math.floor(b * peaks.length / bars), to = Math.ceil((b + 1) * peaks.length / bars);
+          let peak = 0;
+          for (let i = from; i < to; i++) peak = Math.max(peak, peaks[i]);
+          const height = Math.max(3, (h - 15) * Math.pow(peak, .68));
+          ctx.fillStyle = seekable && (b + .5) * barWidth < x ? "#ffac77" : "#b7daaa";
+          ctx.fillRect(Math.round(b * barWidth + 1), (h - height) / 2, 3, height);
+        }
+        if (seekable) {
+          ctx.fillStyle = "#ff935a";
+          ctx.fillRect(x - 1, 3, 2, h - 6);
+          ctx.beginPath(); ctx.arc(x, 5, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      function showChord(index) {
+        const segment = track.segments[index];
+        const name = segment ? chordName(segment) : none;
+        $("current").textContent = name === none ? "–" : name;
+        $("current").dataset.size = Math.min(5, name.length);
+        $("notes").replaceChildren(...ChordEngine.tones(name).map(note => {
+          const span = document.createElement("span");
+          span.textContent = note;
+          return span;
+        }));
+        drawDiagram(name);
+        const chart = $("chart");
+        chart.querySelector("[aria-current]")?.removeAttribute("aria-current");
+        const cell = chart.children[index];
+        if (cell) {
+          cell.setAttribute("aria-current", "true");
+          const bounds = chart.getBoundingClientRect(), box = cell.getBoundingClientRect();
+          if (box.bottom > bounds.bottom || box.top < bounds.top) {
+            chart.scrollTop += box.top - bounds.top - (bounds.height - box.height) / 2;
+          }
+        }
+        track.index = index;
+        $("prev").disabled = index <= 0;
+        $("next").disabled = index >= track.segments.length - 1;
+      }
+      function renderChart(reset = true) {
+        const chart = $("chart");
+        if (reset) chart.replaceChildren();
+        const cells = document.createDocumentFragment();
+        for (let i = chart.childElementCount; i < track.segments.length; i++) {
+          const segment = track.segments[i];
+          const cell = document.createElement("button");
+          const stamp = document.createElement("time");
+          const label = document.createElement("strong");
+          stamp.textContent = clock(segment.start, true);
+          label.textContent = chordName(segment);
+          cell.classList.toggle("unknown", label.textContent === none);
+          cell.dataset.index = i;
+          cell.disabled = live();
+          cell.append(stamp, label);
+          cells.append(cell);
+        }
+        chart.append(cells);
+        showChord(live() ? track.segments.length - 1 : track.index);
+      }
+      function renderPosition() {
+        const time = track.url ? player.currentTime : live() ? track.duration : track.segments[track.index]?.start ?? 0;
+        $("elapsed").textContent = clock(time);
+        $("total").textContent = live() ? "" : " / " + clock(track.duration);
+        $("seek").value = time;
+        $("seek").setAttribute("aria-valuetext", clock(time, true));
+        drawWave(time);
+      }
+      function renderPlay() {
+        const playing = !player.paused;
+        $("play").setAttribute("aria-label", playing ? text("일시 정지", "Pause") : text("재생", "Play"));
+        $("play-icon").setAttribute("d", playing ? "M5 4h5v16H5zM14 4h5v16h-5z" : "M6 3v18l15-9z");
+      }
+      function renderTask() {
+        $("progress").hidden = !task;
+        for (const id of ["open", "share", "mic", "play", "save", "edit", "demo", "down", "up", "offset"]) {
+          $(id).disabled = Boolean(task) || (["save", "edit", "play"].includes(id) && !track.segments.length);
+        }
+        $("down").disabled ||= track.shift <= -11;
+        $("up").disabled ||= track.shift >= 11;
+        $("demo").hidden = track.kind === "demo" && !task;
+        if (!task) return;
+        $("stop").textContent = live() ? text("분석 종료", "Stop") : text("취소", "Cancel");
+        const status = {
+          decoding: text("음원을 불러오는 중…", "Loading audio…"),
+          analysing: text("코드를 찾는 중", "Finding chords") + " · " + task.percent + "%",
+          asking: text("접근 허용을 기다리는 중…", "Waiting for permission…"),
+          live: text("실시간 분석 중", "Listening live")
+        };
+        $("status").textContent = status[task.stage];
+      }
+      function render() {
+        const file = Boolean(track.url);
+        $("console").classList.toggle("live", live());
+        $("tag").textContent = file || track.kind === "demo"
+          ? track.kind === "demo" ? text("예시", "Sample") : text("파일", "File")
+          : live() ? text("실시간", "Live") : text("완료", "Done");
+        $("title").textContent = title();
+        $("seek").hidden = $("transport").hidden = !file;
+        $("seek").max = track.duration || 1;
+        $("listen").hidden = file;
+        $("listen").textContent = live() ? text("소리가 들리면 코드가 표시돼요.", "Play music to see the chords.")
+          : track.kind === "demo" ? text("연습곡 준비 중…", "Preparing sample…") : text("실시간 소리는 저장하지 않아요.", "Live audio was not recorded.");
+        $("offset").textContent = signed(track.shift);
+        $("repeat").setAttribute("aria-pressed", track.loop);
+        $("hint").textContent = live() ? text("분석을 종료하면 코드표를 수정하고 저장할 수 있어요.", "Stop listening to edit and save your chart.")
+          : track.shift ? text("코드표와 운지법만 이조돼요. 원음은 그대로 재생돼요.", "Transposition affects the chart and fingerings only.")
+          : !track.segments.some(s => chordName(s) !== none) ? text("아직 뚜렷한 코드가 없어요. N.C.는 무음 또는 불분명한 구간이에요.", "No clear chords yet. N.C. indicates silence or an unclear chord.")
+          : file ? text("코드를 누르면 해당 구간으로 이동해요. 잘못 잡힌 코드는 직접 수정할 수 있어요.", "Select a chord to jump to it. Use Edit to correct the selected chord.")
+          : text("구간을 선택하고 추정한 코드를 수정할 수 있어요.", "Select a segment to review or edit the detected chord.");
+        renderTask(); renderChart(); renderPosition(); renderPlay(); showError(problem);
+      }
+
+      function seek(time) {
+        if (!track.url) return;
+        player.currentTime = Math.max(0, Math.min(track.duration, time));
+        showChord(Math.max(0, track.segments.findLastIndex(s => s.start <= time)));
+        renderPosition();
+      }
+      function select(index) {
+        if (live() || !track.segments[index]) return;
+        if (track.url) seek(track.segments[index].start);
+        else { showChord(index); renderPosition(); }
+      }
+      function updatePlayer() {
+        if (!track.url || track.index < 0) return;
+        const time = player.currentTime;
+        const start = track.segments[track.index].start;
+        if (track.loop && time >= endOf(track.index)) player.currentTime = start;
+        else if (time < start - .001 || time >= endOf(track.index)) {
+          const index = track.segments.findLastIndex(s => s.start <= time + .0001);
+          if (index !== track.index) showChord(Math.max(0, index));
+        }
+        renderPosition();
+      }
+      function tick() {
+        updatePlayer();
+        if (!player.paused) animation = requestAnimationFrame(tick);
+      }
+      async function play() {
+        if (player.ended) seek(track.loop ? track.segments[track.index].start : 0);
+        try { await player.play(); }
+        catch (e) { if (e.name !== "AbortError") showError("playback"); }
+      }
+      player.addEventListener("play", () => { renderPlay(); cancelAnimationFrame(animation); tick(); });
+      player.addEventListener("pause", () => { renderPlay(); cancelAnimationFrame(animation); });
+      player.addEventListener("timeupdate", updatePlayer);
+      player.addEventListener("ended", () => { if (track.loop) { select(track.index); play(); } });
+      $("play").onclick = () => player.paused ? play() : player.pause();
+      $("prev").onclick = () => select(track.index - 1);
+      $("next").onclick = () => select(track.index + 1);
+      $("repeat").onclick = () => {
+        track.loop = !track.loop;
+        $("repeat").setAttribute("aria-pressed", track.loop);
+        if (track.loop) select(track.index);
+      };
+      $("speed").onchange = () => player.playbackRate = Number($("speed").value);
+      $("seek").oninput = () => seek(Number($("seek").value));
+      $("chart").onclick = event => {
+        const button = event.target.closest("button");
+        if (button) select(Number(button.dataset.index));
+      };
+      document.querySelectorAll('[name="instrument"]').forEach(input => input.onchange = () => {
+        instrument = input.value;
+        showChord(track.index);
+      });
+      function changeShift(amount) {
+        track.shift = amount;
+        render();
+      }
+      $("down").onclick = () => changeShift(track.shift - 1);
+      $("up").onclick = () => changeShift(track.shift + 1);
+      $("offset").onclick = () => changeShift(0);
+
+      for (const root of [...roots, none]) $("root").add(new Option(root, root));
+      $("root").onchange = () => $("quality").disabled = $("root").value === none;
+      $("edit").onclick = () => {
+        player.pause();
+        const segment = track.segments[track.index];
+        const name = chordName(segment);
+        const chord = byName.get(name);
+        $("edit-range").textContent = clock(segment.start, true) + " – " + clock(endOf(track.index), true) + " · " + name;
+        $("root").value = chord ? roots[chord.root] : none;
+        $("quality").value = chord?.suffix ?? "";
+        $("root").onchange();
+        $("restore").disabled = !segment.edited;
+        $("editor").showModal();
+      };
+      $("apply").onclick = () => {
+        const root = $("root").value;
+        const name = root === none ? none : root + $("quality").value;
+        track.segments[track.index].edited = transpose(name, -track.shift);
+        $("editor").close();
+        render();
+      };
+      $("restore").onclick = () => {
+        delete track.segments[track.index].edited;
+        $("editor").close();
+        render();
+      };
+      $("save").onclick = () => {
+        const lines = track.segments.map((s, i) => clock(s.start, true) + " – " + clock(endOf(i), true) + "\t" + chordName(s));
+        const content = [title(), text("이조 ", "Transpose ") + signed(track.shift), "", ...lines].join("\r\n");
+        const url = URL.createObjectURL(new Blob(["\ufeff", content], { type: "text/plain;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.download = title().replace(/\.[^.]+$/, "") + text("-코드표.txt", "-chords.txt");
+        link.href = url;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      };
+      document.querySelectorAll("[data-close]").forEach(button => button.onclick = () => button.closest("dialog").close());
+      $("help").onclick = () => $("guide").showModal();
+
+      function replaceTrack(next) {
+        player.pause();
+        if (track.url) {
+          player.removeAttribute("src");
+          player.load();
+          URL.revokeObjectURL(track.url);
+        }
+        track = next;
+        if (track.url) {
+          player.src = track.url;
+          player.playbackRate = Number($("speed").value);
+        }
+        $("chart").scrollTop = 0;
+        render();
+      }
+      function peakOf(data) {
+        let peak = 0;
+        for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+        return peak;
+      }
+      async function analyseFile(file) {
+        if (task) return;
+        player.pause();
+        showError("");
+        const job = task = { stage: "decoding" };
+        renderTask();
+        try {
+          const blob = file ?? ChordMusic.practiceTrack();
+          // Decode once at analysis resolution. The media element plays the
+          // original file, so changing speed does not alter chord detection.
+          const buffer = await new OfflineContext(1, 1, 12000).decodeAudioData(await blob.arrayBuffer());
+          if (task !== job) return;
+          if (!buffer.length) throw new Error("Empty input");
+          const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+          const tracker = new Tracker(buffer.sampleRate);
+          const next = emptyTrack(file ? "file" : "demo");
+          const size = Math.ceil(buffer.length / 1600);
+          const mono = new Float32Array(size);
+          let lastYield = performance.now();
+          job.stage = "analysing";
+          for (let pos = 0; pos < buffer.length; pos += size) {
+            const block = mono.subarray(0, Math.min(size, buffer.length - pos));
+            block.fill(0);
+            for (const channel of channels) {
+              for (let i = 0; i < block.length; i++) block[i] += channel[pos + i] / channels.length;
+            }
+            next.peaks.push(peakOf(block));
+            tracker.feed(block);
+            // Yield regularly on long songs. Cancelling never replaces the old chart.
+            if (performance.now() - lastYield > 24) {
+              job.percent = Math.floor(100 * pos / buffer.length);
+              renderTask();
+              await new Promise(resolve => setTimeout(resolve, 0));
+              if (task !== job) return;
+              lastYield = performance.now();
+            }
+          }
+          const max = Math.max(.0001, ...next.peaks);
+          next.peaks = next.peaks.map(p => p / max);
+          next.segments = tracker.finish();
+          next.duration = buffer.duration;
+          next.name = file?.name ?? "";
+          next.index = 0;
+          next.url = URL.createObjectURL(blob);
+          task = null;
+          replaceTrack(next);
+        } catch {
+          if (task === job) { stop(); showError("decode"); }
+        }
+      }
+      $("open").onclick = () => $("file").click();
+      $("file").onchange = () => {
+        const file = $("file").files[0];
+        $("file").value = "";
+        if (file) analyseFile(file);
+      };
+      $("demo").onclick = () => analyseFile();
+      window.addEventListener("dragover", event => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        event.preventDefault();
+        document.body.classList.toggle("dragging", !task);
+      });
+      window.addEventListener("dragleave", event => { if (!event.relatedTarget) document.body.classList.remove("dragging"); });
+      window.addEventListener("drop", event => {
+        event.preventDefault();
+        document.body.classList.remove("dragging");
+        if (!document.querySelector("dialog[open]") && event.dataTransfer.files.length) analyseFile(event.dataTransfer.files[0]);
+      });
+
+      const closeStream = stream => stream?.getTracks().forEach(t => t.stop());
+      function stop() {
+        const job = task;
+        if (!job) return;
+        task = null;
+        closeStream(job.stream);
+        job.source?.disconnect();
+        job.node?.disconnect();
+        job.node?.port.close();
+        if (job.context && job.context.state !== "closed") job.context.close().catch(() => {});
+        if (job.stage === "live") {
+          job.tracker.finish();
+          track.index = track.segments.length ? 0 : -1;
+          track.peaks = [];
+        }
+        render();
+      }
+      function processLive(job, block) {
+        if (task !== job || !live()) return;
+        const size = track.segments.length;
+        job.tracker.feed(block);
+        track.duration = job.tracker.duration;
+        const peak = peakOf(block);
+        track.peaks.shift();
+        track.peaks.push(Math.min(1, peak * 3));
+        if (peak > .002) job.heard = track.duration;
+        if (size !== track.segments.length) renderChart(false);
+        $("listen").textContent = track.duration - job.heard > 2
+          ? text("입력 소리가 작거나 없어요. 재생과 볼륨을 확인해 주세요.", "Little or no sound. Check playback and volume.")
+          : text("들리는 코드가 코드표에 추가돼요.", "Detected chords appear in the chart.");
+        renderPosition();
+      }
+      async function startLive(kind) {
+        if (task) return;
+        const tab = kind === "share";
+        if (!window.isSecureContext) { showError("secure"); return; }
+        if (!AudioContext || !window.AudioWorkletNode ||
+            !navigator.mediaDevices?.[tab ? "getDisplayMedia" : "getUserMedia"]) { showError("unavailable"); return; }
+        player.pause();
+        showError("");
+        const job = task = { kind, stage: "asking", heard: 0 };
+        renderTask();
+        const fail = key => {
+          if (task !== job) return;
+          stop();
+          showError(key);
+        };
+        try {
+          const context = job.context = new AudioContext();
+          // Ask in the click handler, before any await. Browsers require a video
+          // track for display capture. Disable it and never read or draw it.
+          const request = tab ? navigator.mediaDevices.getDisplayMedia({
+            video: { displaySurface: "browser", frameRate: 1 }, audio: true,
+            selfBrowserSurface: "exclude", systemAudio: "exclude", surfaceSwitching: "exclude"
+          }) : navigator.mediaDevices.getUserMedia({ audio: {
+            channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false
+          } });
+          const permission = request.then(stream => {
+            if (task !== job) { closeStream(stream); return; }
+            job.stream = stream;
+            for (const t of stream.getVideoTracks()) {
+              const surface = t.getSettings().displaySurface;
+              t.enabled = false;
+              if (surface && surface !== "browser") { fail("surface"); return; }
+            }
+            if (!stream.getAudioTracks().length) { fail(tab ? "silent" : "mic"); return; }
+            for (const t of stream.getTracks()) {
+              t.addEventListener("ended", () => {
+                if (task !== job) return;
+                if (tab && t.kind === "video") stop();
+                else fail("interrupted");
+              }, { once: true });
+            }
+          });
+          await Promise.all([permission, context.resume()]);
+          if (task !== job) return;
+          const source = new Blob([$("chord-input").textContent], { type: "text/javascript" });
+          const module = URL.createObjectURL(source);
+          try { await context.audioWorklet.addModule(module); }
+          finally { URL.revokeObjectURL(module); }
+          if (task !== job) return;
+          const stride = Math.max(1, Math.round(context.sampleRate / 12000));
+          const tracker = job.tracker = new Tracker(context.sampleRate / stride);
+          job.source = context.createMediaStreamSource(job.stream);
+          job.node = new AudioWorkletNode(context, "chord-input", {
+            channelCount: 1, channelCountMode: "explicit", processorOptions: { stride, hop: tracker.hop }
+          });
+          job.node.port.onmessage = event => processLive(job, event.data);
+          job.node.onprocessorerror = () => fail("interrupted");
+          job.source.connect(job.node).connect(context.destination);
+          job.stage = "live";
+          const next = emptyTrack(kind);
+          next.segments = tracker.segments;
+          next.peaks = Array(96).fill(0);
+          replaceTrack(next);
+        } catch { fail(kind); }
+      }
+      $("share").onclick = () => {
+        const available = Boolean(navigator.mediaDevices?.getDisplayMedia && window.AudioWorkletNode);
+        $("pick").hidden = !available;
+        $("share-guide").textContent = available
+          ? text("다른 탭에 곡을 준비하세요. 아래에서 탭 선택을 누르고 음악이 있는 탭을 골라 ‘탭 오디오도 공유’를 켜세요. 공유한 다음 곡을 재생하면 처음부터 분석할 수 있어요.",
+            "Open the song in another tab. Choose that browser tab and enable “Also share tab audio”. Start playback after sharing to capture the whole song.")
+          : text("이 브라우저에서는 탭 소리 공유를 지원하지 않아요. PC 크롬에서 열거나 음원 파일 또는 마이크를 사용하세요.",
+            "Tab sharing is unavailable here. Try desktop Chrome, open a file or use your microphone.");
+        $("share-info").showModal();
+      };
+      $("pick").onclick = () => { $("share-info").close(); startLive("share"); };
+      $("mic").onclick = () => startLive("mic");
+      $("stop").onclick = stop;
+      // Keep analysing when the user switches to the shared music tab.
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && task?.kind === "mic") stop();
+      });
+      window.addEventListener("pagehide", () => { player.pause(); stop(); });
+      window.addEventListener("resize", renderPosition);
+      PublicToolsLanguage.connect($("language"), render);
+      analyseFile();
+    })();
+  </script>
+</body>
+</html>

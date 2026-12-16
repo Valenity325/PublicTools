@@ -36,5 +36,24 @@ const publicTools = [
         cover: "cover-en.webp"
       }
     }
+  },
+  {
+    slug: "chords",
+    name: "코드 채보",
+    category: "음악",
+    description: "음원 파일, 탭 소리, 마이크로 코드 진행을 찾고 기타나 우쿨렐레로 따라 연주하세요.",
+    features: ["실시간 분석", "코드표 저장", "운지법 보기"],
+    keywords: ["코드 따기", "화음", "기타 코드", "악보", "이조", "탭 오디오", "코드 추출", "MP3", "WAV"],
+    cover: "cover.webp",
+    translations: {
+      en: {
+        name: "Chord finder",
+        category: "Music",
+        description: "Find chords in a file, browser tab or microphone input and play along on guitar or ukulele.",
+        features: ["Live analysis", "Save chart", "Chord diagrams"],
+        keywords: ["chords", "chord recognition", "transcribe", "transpose", "tab audio", "chord chart"],
+        cover: "cover-en.webp"
+      }
+    }
   }
 ];

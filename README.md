@@ -5,6 +5,17 @@
 - [도구 카탈로그](https://valenity325.github.io/PublicTools/)
 - [메트로놈](https://valenity325.github.io/PublicTools/tools/metronome/) · 탭 템포, 박자표 4종, 박 분할, 시스템 미디어 제어를 지원합니다. 숫자 1–4로 분할을, Q/W/E/R로 박자표를 바꿀 수 있습니다.
 - [현악기 튜너](https://valenity325.github.io/PublicTools/tools/tuner/) · 우쿨렐레(High G 또는 Low G), 표준 6현 기타, 바이올린을 조율합니다. **마이크 켜기**를 누르고 개방현을 하나씩 연주하면 줄 번호와 음정 차이(센트)가 표시됩니다. 줄을 직접 선택해 기준음을 들을 수도 있습니다.
+- [코드 채보](https://valenity325.github.io/PublicTools/tools/chords/) · 음악에서 시간별 코드 진행을 찾아 기타와 우쿨렐레 운지법을 보여 줍니다. 예시 연주로 먼저 써 보거나 직접 분석한 코드표를 수정하고 텍스트로 저장할 수 있습니다.
+
+## 코드 채보 사용하기
+
+- **음원 열기**에서 MP3, WAV 등 브라우저가 읽을 수 있는 파일을 선택하세요. 코드표에서 구간을 누르면 그 위치로 이동합니다. 반복 버튼으로 선택한 코드만 연습하거나 재생 속도를 바꿀 수 있습니다.
+- **탭 소리 공유**는 PC Chrome에서 사용하세요. 다른 탭에 음악을 준비하고 공유 창에서 그 탭을 선택한 뒤 오디오 공유를 켜세요. 분석을 시작한 뒤 곡을 재생하세요. 공유할 권한이 있는 소리만 사용하세요. 일부 플레이어는 소리 공유를 제한합니다.
+- **마이크**는 직접 연주한 소리나 다른 기기의 스피커 소리를 받습니다. 휴대폰에서는 저장한 파일 또는 마이크를 사용하세요. 휴대폰의 다른 앱에서 재생 중인 소리는 직접 받을 수 없습니다.
+
+소리는 기기 안에서만 분석합니다. 실시간 입력은 녹음하지 않으므로 **분석 종료** 후에는 코드표만 남습니다. 페이지를 닫거나 새 분석을 시작하기 전에 필요한 코드표를 저장하세요. 마이크와 탭 공유에는 HTTPS 또는 localhost가 필요합니다.
+
+장·단화음, 7, maj7, m7을 추정하며 무음이나 화음이 불분명한 구간에는 `N.C.`를 표시합니다. 악기와 보컬이 겹치면 잘못 인식할 수 있습니다. 구간을 선택하고 **수정**으로 코드를 고치세요. 이조하면 코드표와 운지법만 바뀝니다.
 
 ## 새 도구 추가
 
@@ -24,4 +35,11 @@ python3 -m http.server 8000
 
 튜너는 마이크 입력을 기기 안에서 분석합니다. 마이크를 사용하려면 HTTPS 또는 [로컬 튜너](http://localhost:8000/tools/tuner/)에서 마이크 접근을 허용하세요. 기준음은 마이크 없이 들을 수 있습니다. A4는 기본 440 Hz이며 430–450 Hz 범위에서 조정할 수 있습니다.
 
-[공통 언어 코드](catalog/language.js)를 수정한 뒤에는 `python3 scripts/build-standalone.py`와 `python3 scripts/build-standalone.py --tool tuner`로 두 도구에 반영합니다. 아이콘까지 내장한 단일 파일은 `--output metronome.html` 또는 `--tool tuner --output tuner.html`로 내보냅니다.
+[공통 언어 코드](catalog/language.js)를 수정한 뒤에는 아래 명령으로 각 도구에 반영합니다. 아이콘까지 내장한 단일 파일은 `python3 scripts/build-standalone.py --tool chords --output chords.html`처럼 내보냅니다.
+
+```sh
+python3 scripts/build-standalone.py --tool metronome
+python3 scripts/build-standalone.py --tool tuner
+python3 scripts/build-standalone.py --tool chords
+node --test tests/*.test.mjs
+```

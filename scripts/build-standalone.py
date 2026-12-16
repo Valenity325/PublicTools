@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--tool", choices=("metronome", "tuner"), default="metronome")
+parser.add_argument("--tool", choices=("metronome", "tuner", "chords"), default="metronome")
 parser.add_argument("--output", type=Path, help="destination for the self-contained offline edition")
 args = parser.parse_args()
 tool = root / "tools" / args.tool
