@@ -114,4 +114,8 @@ test("extended chord symbols transpose both root and bass without losing their q
   assert.equal(transpose("Bbmaj7/D", -2), "Abmaj7/C");
   assert.equal(transpose("Gb", 0), "Gb");
   assert.equal(transpose("N.C.", 3), "N.C.");
+  assert.equal(transpose("Dmaj7/F#", -2), "Cmaj7/E");
+  assert.equal(transpose("Cmaj7/E", 2), "Dmaj7/F#");
+  assert.equal(transpose("Gb/Bb", -12), "Gb/Bb");
+  assert.equal(transpose("C/E", -23), "C#/F");
 });

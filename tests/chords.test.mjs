@@ -60,6 +60,51 @@ test("silence, single notes and broadband noise yield no chord", () => {
   assert.equal(transpose(none, 7), none);
 });
 
+test("picks out a broken-chord accompaniment without song metadata or a chart", () => {
+  const changes = [[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]];
+  for (const rate of [11025, 12000, 16000]) {
+    const tracker = new Tracker(rate);
+    for (const notes of changes) {
+      for (const string of [0, 1, 2, 1, 0, 2, 1, 2]) {
+        const note = notes[string] + (string === 2 ? 12 : 0);
+        const sound = synth(rate, [note], .25);
+        for (let i = 0; i < sound.length; i += 512) tracker.feed(sound.subarray(i, i + 512));
+      }
+    }
+    assert.ok(tracker.frames.length <= 13);
+    assert.equal(tracker.segments[0].name, "C", "first chord available during playback");
+    const chart = tracker.finish();
+    assert.deepEqual(Array.from(chart, s => s.name), ["C", "G", "Am", "F"]);
+    chart.forEach((s, i) => assert.ok(Math.abs(s.start - 2 * i) < .18, s.name + " at " + s.start));
+  }
+});
+
+test("a moving melody does not replace a sustained backing chord", () => {
+  const rate = 12000, tracker = new Tracker(rate);
+  const changes = [[48, 52, 55], [43, 47, 50], [45, 48, 52]];
+  const melody = [[67, 69, 67, 62], [69, 67, 64, 62], [64, 67, 64, 60]];
+  changes.forEach((notes, bar) => {
+    const audio = synth(rate, notes, 2);
+    melody[bar].forEach((note, beat) => {
+      const lead = synth(rate, [note], .5);
+      const rhythm = synth(rate, [notes[0] - 12, ...notes], .5);
+      for (let i = 0; i < lead.length; i++) audio[beat * rate / 2 + i] += .75 * rhythm[i] + 1.7 * lead[i];
+    });
+    tracker.feed(audio);
+  });
+  assert.deepEqual(Array.from(tracker.finish(), s => s.name), ["C", "G", "Am"]);
+});
+
+test("the lookahead flushes short final chords at the end of a live stream", () => {
+  const tracker = new Tracker(12000);
+  for (const notes of [[48, 52, 55], [43, 47, 50], [45, 48, 52], [41, 45, 48]]) {
+    tracker.feed(synth(tracker.rate, notes, .4));
+  }
+  const chart = tracker.finish();
+  assert.deepEqual(Array.from(chart, s => s.name), ["C", "G", "Am", "F"]);
+  assert.ok(chart.every((s, i) => s.start < tracker.duration && (!i || s.start > chart[i - 1].start)));
+});
+
 test("live audio blocks stay in order across worklet render boundaries", () => {
   let Processor;
   runInNewContext(script("chord-input"), {
@@ -99,6 +144,20 @@ test("every displayed voicing plays all and only the labelled notes", () => {
       assert.deepEqual(played, new Set(chord.notes), instrument + " " + chord.name);
     }
   }
+});
+
+test("capo shapes sound the target chord and edits round-trip at both transposition limits", () => {
+  for (let capo = 0; capo <= 12; capo++) {
+    for (const shift of [-11, -2, 0, 2, 11]) {
+      for (const chord of chords) {
+        const shape = transpose(chord.name, shift - capo);
+        assert.equal(transpose(shape, capo), transpose(chord.name, shift));
+        assert.equal(transpose(shape, capo - shift), chord.name);
+      }
+    }
+  }
+  assert.equal(transpose("D", -2), "C");
+  assert.equal(transpose(none, -23), none);
 });
 
 test("practice audio produces a playable eight-chord chart", async () => {
