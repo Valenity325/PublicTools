@@ -133,7 +133,7 @@ test("note names use the chord's thirds and consistent accidentals", () => {
   assert.deepEqual(Array.from(tones("Eb7")), ["Eb", "G", "Bb", "Db"]);
 });
 
-const { fingering, practiceTrack } = runInNewContext(
+const { fingering, practiceTrack, rankCapos } = runInNewContext(
   script("chord-engine") + script("chord-music") + "\nChordMusic", { Blob, Math });
 
 test("every displayed voicing plays all and only the labelled notes", () => {
@@ -160,8 +160,47 @@ test("capo shapes sound the target chord and edits round-trip at both transposit
   assert.equal(transpose(none, -23), none);
 });
 
+test("capo suggestions use the selected instrument's shapes and keep the sounding key", () => {
+  const song = ["C", "G", "Am", "F"];
+  const guitar = rankCapos(song, "guitar");
+  const best = guitar.positions[0];
+  assert.equal(best.fret, 5);
+  assert.equal(best.open, 4);
+  assert.equal(best.barres, 0);
+  assert.equal(guitar.positions.find(p => p.fret === 0).barres, 1);
+  assert.deepEqual(song.map(name => transpose(name, -best.fret)), ["G", "D", "Em", "C"]);
+  assert.equal(rankCapos(song, "ukulele").positions[0].fret, 0);
+  assert.equal(rankCapos(song.map(name => transpose(name, -1)), "guitar").positions[0].fret, 4);
+  assert.equal(rankCapos(["G", "D", "Em", "C"], "guitar").positions[0].fret, 0);
+  assert.deepEqual(song, ["C", "G", "Am", "F"]);
+});
+
+test("rankings count repeated changes and compare all positions, including no capo", () => {
+  const first = ["C", "G", "Am", "F"];
+  const song = [...first, ...Array(8).fill("G")];
+  const { positions, known } = rankCapos(song, "guitar");
+  assert.equal(known, song.length);
+  assert.equal(positions[0].fret, 0);
+  assert.equal(positions[0].open, 11);
+  assert.deepEqual(Array.from(positions, p => p.fret).sort((a, b) => a - b), Array.from({ length: 13 }, (_, i) => i));
+  assert.ok(positions.every((p, i) => Number.isFinite(p.score) && (!i || p.score >= positions[i - 1].score)));
+  assert.equal(positions.find(p => p.fret === 12).open, positions[0].open);
+});
+
+test("capo suggestions skip silence and unknown shapes, and match enharmonic chart spellings", () => {
+  const mixed = rankCapos([none, "B", "Gb", "Abm", "E", "G/B", "Fadd9"], "guitar");
+  assert.equal(mixed.known, 4);
+  assert.equal(mixed.skipped, 2);
+  assert.equal(mixed.positions[0].fret, 4);
+  assert.deepEqual(fingering("Gb", "guitar"), fingering("F#", "guitar"));
+  assert.equal(rankCapos([none, "G/B"], "ukulele").positions.length, 0);
+  assert.equal(rankCapos([], "guitar").positions.length, 0);
+  assert.ok(rankCapos(["Am7"], "ukulele").positions.every(p => Number.isFinite(p.score)));
+});
+
 test("practice audio produces a playable eight-chord chart", async () => {
   const audio = new Int16Array(await practiceTrack().arrayBuffer(), 44);
+  assert.equal(audio.length / 24000, 16);
   const tracker = new Tracker(12000);
   tracker.feed(Float32Array.from({ length: audio.length / 2 }, (_, i) => audio[i * 2] / 32768));
   assert.deepEqual(Array.from(tracker.finish(), s => s.name), ["C", "G", "Am", "Em", "F", "Dm", "G", "C"]);

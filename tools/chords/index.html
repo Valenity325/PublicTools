@@ -209,10 +209,10 @@ const PublicToolsLanguage = (() => {
     #sounding { color: #ffbd95; font-weight: 620; font-size: .9rem; margin: 0 0 4px; overflow-wrap: anywhere; }
     .with-capo #current { margin-block: 4px 6px; }
     .voicing { grid-area: shape; display: grid; justify-items: center; gap: 9px; padding-left: clamp(10px, 2.1vw, 28px); }
-    fieldset { display: flex; width: 100%; max-width: 190px; gap: 2px; border-radius: 8px; padding: 3px; background: #10281f99; border: 1px solid #a4bc9b42; }
-    fieldset label { position: relative; flex: 1; cursor: pointer; }
-    fieldset span { display: grid; align-items: center; text-align: center; min-height: 30px; border-radius: 5px; color: #c3d1c0; font-size: .84rem; font-weight: 600; white-space: nowrap; }
-    fieldset :checked + span { background: #dcebd4; color: #1d3a2e; }
+    .voicing fieldset { display: flex; width: 100%; max-width: 190px; gap: 2px; border-radius: 8px; padding: 3px; background: #10281f99; border: 1px solid #a4bc9b42; }
+    .voicing fieldset label { position: relative; flex: 1; cursor: pointer; }
+    .voicing fieldset span { display: grid; align-items: center; text-align: center; min-height: 30px; border-radius: 5px; color: #c3d1c0; font-size: .84rem; font-weight: 600; white-space: nowrap; }
+    .voicing fieldset :checked + span { background: #dcebd4; color: #1d3a2e; }
     #diagram { width: 100%; max-width: 166px; height: 128px; }
     .player { grid-area: player; min-width: 0; border-inline: 1px solid #b4c6ae40; padding: 3px clamp(18px, 3vw, 36px); }
     #wave { position: relative; margin: 0 auto 15px; }
@@ -240,6 +240,23 @@ const PublicToolsLanguage = (() => {
     .pitch-controls { margin-left: auto; gap: 18px; color: var(--muted); font-size: .87rem; font-weight: 600; }
     #capo { min-height: 37px; padding-block: 6px; font-weight: 600; color: var(--ink); }
     .capo.active select { background: #e7f1df; border-color: #85a483; color: var(--green); }
+    #capo-advice { margin: 15px 0 0; border: 1px solid #d8e2d0; background: #f1f6eb; border-radius: 11px; padding: 10px 14px; }
+    .advice-row, #compare-capos, .advice-title, #capo-options button { display: flex; align-items: center; gap: 9px; }
+    #compare-capos { padding: 0; flex: 1; justify-content: flex-start; color: var(--green); text-align: left; background: none; border: 0; white-space: normal; }
+    #compare-capos > svg { width: 21px; height: 21px; }
+    .advice-title { font-size: .92rem; gap: 5px; }
+    .advice-title svg { width: 16px; height: 16px; }
+    #compare-capos[aria-expanded="true"] .advice-title svg { transform: rotate(180deg); }
+    #capo-reason, #capo-details p, #capo-coverage, #capo-options small { display: block; color: var(--muted); font-size: .82rem; font-weight: 490; line-height: 1.5; }
+    #apply-capo { padding: 6px 13px; min-height: 36px; font-size: .85rem; color: white; background: var(--green); border-color: var(--green); }
+    #apply-capo.selected { background: transparent; border-color: transparent; color: var(--green); opacity: 1; }
+    #capo-coverage { margin-top: 8px; }
+    #capo-details { border-top: 1px solid #d8e2d0; padding-top: 10px; margin-top: 10px; }
+    #capo-options { display: grid; gap: 6px; margin: 10px 0 2px; }
+    #capo-options button { justify-content: space-between; padding: 7px 10px; font-size: .85rem; gap: 8px; }
+    #capo-options [aria-pressed="true"] { border-color: var(--green); color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+    #capo-options strong { min-width: 6em; text-align: left; }
+    #capo-options span { flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: left; }
     .actions { gap: 7px; }
     .actions button { min-height: 37px; padding: 6px 12px; font-size: .875rem; gap: 6px; border-radius: 8px; }
     .transpose { margin-right: 9px; color: var(--muted); font-size: .87rem; font-weight: 600; }
@@ -279,7 +296,7 @@ const PublicToolsLanguage = (() => {
       button:enabled:hover { filter: brightness(.955); }
       #chart button:enabled:hover { border-color: #698c74; }
       .transport button:enabled:hover:not(#play) { color: #ffb684; }
-      fieldset label:hover span { color: var(--orange); }
+      .voicing fieldset label:hover span { color: var(--orange); }
     }
     @media (max-width: 900px) {
       .wrap { width: min(100% - 40px, 800px); }
@@ -327,8 +344,8 @@ const PublicToolsLanguage = (() => {
       #notes { font-size: .82rem; }
       #current { margin: 5px 0 8px; }
       .voicing { padding: 0; gap: 4px; }
-      fieldset { max-width: 163px; }
-      fieldset span { font-size: .76rem; min-height: 27px; }
+      .voicing fieldset { max-width: 163px; }
+      .voicing fieldset span { font-size: .76rem; min-height: 27px; }
       #diagram { height: 105px; }
       .player { border: 0; border-top: 1px solid #b4c6ae40; padding: 9px 0 0; }
       #wave { margin-bottom: 5px; }
@@ -342,6 +359,15 @@ const PublicToolsLanguage = (() => {
       .pitch-controls { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; margin: 0; gap: 5px; }
       .capo, .transpose { font-size: .82rem; gap: 5px; }
       #capo { font-size: .84rem; padding-left: 8px; padding-right: 24px; }
+      #capo-advice { margin-top: 11px; padding: 9px 10px; }
+      .advice-row, #compare-capos { gap: 5px; }
+      #compare-capos > svg { display: none; }
+      .advice-title { font-size: .85rem; }
+      #capo-reason, #capo-details p, #capo-coverage, #capo-options small { font-size: .76rem; }
+      #apply-capo { font-size: .8rem; padding-inline: 9px; }
+      #apply-capo.selected { padding-inline: 2px; }
+      #capo-options button { display: grid; grid-template-columns: 1fr auto; gap: 1px 6px; padding: 7px 9px; }
+      #capo-options span { grid-row: 2; grid-column: 1 / -1; font-size: .8rem; font-weight: 500; }
       #sounding { font-size: .8rem; }
       .bar h2 { font-size: 1.14rem; }
       .actions { gap: 5px; }
@@ -529,6 +555,24 @@ const PublicToolsLanguage = (() => {
           </button>
         </div>
       </div>
+      <fieldset id="capo-advice" hidden>
+        <legend class="sr-only" data-en="Capo recommendation">카포 추천</legend>
+        <div class="advice-row" id="capo-summary">
+          <button id="compare-capos" type="button" aria-controls="capo-details" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M9 15c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8z"/></svg>
+            <span>
+              <span class="advice-title"><strong id="capo-pick"></strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+              <span id="capo-reason"></span>
+            </span>
+          </button>
+          <button id="apply-capo" type="button"></button>
+        </div>
+        <p id="capo-coverage" hidden></p>
+        <div id="capo-details" hidden>
+          <p data-en="Pick a position to try it. The estimate counts repeated chords and favors open strings, fewer barres and smaller stretches. Similar results favor a lower fret.">아래 운지를 비교하고 원하는 위치를 누르세요. 곡 전체에서 자주 나오는 코드일수록 더 반영해요. 개방현을 쓰고 바레와 손 벌림이 적은 운지를 우선하고, 비슷하면 낮은 프렛을 추천해요.</p>
+          <div id="capo-options"></div>
+        </div>
+      </fieldset>
       <div id="chart"></div>
       <p id="hint"></p>
       <p id="credit" hidden>
@@ -594,8 +638,10 @@ const PublicToolsLanguage = (() => {
     <h3 data-en="Live input">실시간 입력</h3>
     <p data-en="On desktop Chrome, choose the player tab and share its audio. On a phone, the microphone picks up nearby music, such as a speaker on another device. It cannot tap into other apps. Live audio is never saved. Stop to edit the chart.">PC 크롬에서는 재생할 탭을 선택하고 탭 오디오 공유를 켜세요. 휴대폰 마이크는 직접 연주하거나 다른 기기의 스피커로 재생한 소리를 받아요. 같은 휴대폰의 다른 앱 소리는 직접 가져올 수 없어요. 실시간 소리는 저장하지 않으며, 분석을 끝내면 코드표를 수정할 수 있어요.</p>
     <h3 data-en="Capo and transposition">카포와 이조</h3>
+    <p data-en="The chart suggests a capo position for the selected instrument, including playing without one. Tap the suggestion to compare the top three, or Apply to use the first choice. Changing the capo keeps the song in key.">선택한 악기에 맞춰 카포 없이 연주하는 경우까지 비교해요. 추천 문구를 누르면 상위 세 가지 운지를 비교할 수 있고, 적용을 누르면 추천 위치로 바뀌어요.</p>
     <p data-en="Select the capo fret. The large chord names and diagrams show what to play relative to the capo. Small labels show what you will hear. To sound a D with a capo on fret 2, play a C shape. Transpose changes the target key. Neither control alters the audio.">카포를 끼운 프렛을 선택하세요. 큰 글씨와 운지 그림은 카포를 기준으로 잡는 코드예요. 작은 글씨는 연주할 때 실제로 울리는 코드예요. 예를 들어 2프렛에 카포를 끼우고 C를 잡으면 D가 울려요. 이조로 연주할 조를 바꿀 수 있어요. 원음 재생에는 영향을 주지 않아요.</p>
     <h3 data-en="Reading your chart">코드표 읽기</h3>
+    <p data-en="Guitar practice is a 16-second example made in your browser. The analyser listens to the synthesized guitar and estimates the chords.">‘기타 연습곡’은 브라우저에서 기타 소리를 합성해 만든 16초짜리 예시예요. 이 소리도 채보 도구가 직접 분석해 코드표를 만들어요.</p>
     <p data-en="The analyser estimates major, minor, 7, maj7 and m7 chords. N.C. marks silence or an unclear chord. Select a chord and choose Edit to correct it. Transposing changes the chart and fingerings only. Saved text files show sections for linked charts and timestamps for analysed audio.">장·단화음과 7, maj7, m7 코드를 추정해요. 무음이거나 코드가 불분명하면 N.C.로 표시해요. 코드를 선택한 뒤 수정할 수 있고, 이조하면 코드표와 운지법만 바뀌어요. 텍스트로 저장하면 링크로 찾은 코드표에는 구간 이름이, 소리를 분석한 코드표에는 시간이 표시돼요.</p>
     <div class="dialog-actions"><button data-close class="primary" data-en="Done">확인</button></div>
   </dialog>
@@ -908,8 +954,18 @@ const PublicToolsLanguage = (() => {
           B: ["4322", "4222", "2322", "3322", "2222"]
         }
       };
-      function fingering(name, instrument) {
+      function chordForShape(name) {
         const chord = ChordEngine.byName.get(name);
+        if (chord) return chord;
+        // Imported charts may spell the same chord Db instead of C#.
+        const match = /^([A-G])([b#])(m|7|m7|maj7)?$/.exec(name);
+        if (!match) return;
+        const roots = ChordEngine.roots;
+        const root = (roots.indexOf(match[1]) + (match[2] === "#" ? 1 : 11)) % 12;
+        return ChordEngine.byName.get(roots[root] + (match[3] ?? ""));
+      }
+      function fingering(name, instrument) {
+        const chord = chordForShape(name);
         if (!chord) return [];
         const { root, suffix } = chord;
         const quality = ["", "m", "7", "maj7", "m7"].indexOf(suffix);
@@ -918,6 +974,55 @@ const PublicToolsLanguage = (() => {
         const shift = options[ChordEngine.roots[root]] ? 0 : 1;
         const shape = options[ChordEngine.roots[root - shift]][quality];
         return Array.from(shape, f => f === "x" ? -1 : Number(f) + shift);
+      }
+
+      // Estimate effort from the exact voicing drawn above the chart. A
+      // repeated lowest fret on a closed shape suggests a barre. Muted strings
+      // don't count as pressed or open, and a single fretted note has no span.
+      function difficulty(name, instrument) {
+        const frets = fingering(name, instrument);
+        const held = frets.filter(f => f > 0);
+        const low = Math.min(...held);
+        const span = held.length ? Math.max(...held) - low : 0;
+        const open = frets.includes(0);
+        const barre = !open && held.filter(f => f === low).length > 1;
+        const effort = held.length + .6 * span + (open ? 0 : .75) +
+          (barre ? (instrument === "guitar" ? 2.5 : 1.25) : 0);
+        return { open, barre, effort };
+      }
+      const shapeCosts = {};
+      for (const instrument of Object.keys(shapes)) {
+        shapeCosts[instrument] = new Map(ChordEngine.chords.map(({ name }) => [name, difficulty(name, instrument)]));
+      }
+      function rankCapos(soundingChords, instrument) {
+        const counts = new Map();
+        let known = 0, skipped = 0;
+        for (const name of soundingChords) {
+          if (name === ChordEngine.none) continue;
+          const chord = chordForShape(name);
+          if (!chord) { skipped++; continue; }
+          counts.set(chord.name, (counts.get(chord.name) ?? 0) + 1);
+          known++;
+        }
+        if (!known) return { known, skipped, positions: [] };
+        const positions = [];
+        for (let fret = 0; fret <= 12; fret++) {
+          let effort = 0, open = 0, barres = 0;
+          for (const [name, count] of counts) {
+            const shape = shapeCosts[instrument].get(ChordEngine.transpose(name, -fret));
+            effort += count * shape.effort;
+            if (shape.open) open += count;
+            if (shape.barre) barres += count;
+          }
+          // Prefer low positions for similar shapes and leave room above the
+          // capo on shorter necks. Keep manual access to the full fret range.
+          const high = Math.max(0, fret - (instrument === "guitar" ? 7 : 5));
+          // A small improvement alone needn't require putting on a capo.
+          const score = effort / known + (fret ? .4 : 0) + .07 * fret + .6 * high;
+          positions.push({ fret, barres, open, score });
+        }
+        positions.sort((a, b) => a.score - b.score || a.fret - b.fret);
+        return { known, skipped, positions };
       }
 
       // Generate a short practice track locally. It goes through the file analyser,
@@ -960,7 +1065,7 @@ const PublicToolsLanguage = (() => {
         samples.forEach((s, i) => bytes.setInt16(44 + 2 * i, Math.max(-1, Math.min(1, s)) * 32767, true));
         return new Blob([bytes.buffer], { type: "audio/wav" });
       }
-      return { fingering, practiceTrack };
+      return { fingering, practiceTrack, rankCapos };
     })();
   </script>
   <script id="apple-charts">
@@ -1276,10 +1381,69 @@ const PublicToolsLanguage = (() => {
       const fretLabel = fret => fret ? text(fret + "프렛", "Fret " + fret) : text("없음", "Off");
       const capoLabel = () => text("카포 ", "Capo ") + fretLabel(capo);
       for (let i = 0; i <= 12; i++) $("capo").add(new Option(fretLabel(i), i));
-      $("capo").onchange = () => {
-        capo = Number($("capo").value);
+      function setCapo(fret) {
+        if (fret === capo || $("capo").disabled) return;
+        capo = fret;
         render();
+      }
+      $("capo").onchange = () => setCapo(Number($("capo").value));
+      $("compare-capos").onclick = () => {
+        $("capo-details").hidden = !$("capo-details").hidden;
+        $("compare-capos").setAttribute("aria-expanded", String(!$("capo-details").hidden));
       };
+      $("apply-capo").onclick = () => setCapo(Number($("apply-capo").value));
+      $("capo-options").onclick = event => {
+        const button = event.target.closest("button");
+        if (button) setCapo(Number(button.value));
+      };
+      function renderCapoAdvice() {
+        const sounds = track.segments.map(soundingName);
+        const { known, skipped, positions } = ChordMusic.rankCapos(sounds, instrument);
+        $("capo-advice").hidden = !known && !skipped;
+        $("capo-summary").hidden = !known;
+        $("capo-coverage").hidden = !skipped;
+        $("capo-coverage").textContent = known
+          ? text("운지 정보가 없는 코드 " + skipped + "개는 비교에서 제외했어요.", "Skipped " + skipped + (skipped === 1 ? " chord without a diagram." : " chords without diagrams."))
+          : text("이 코드표에는 비교할 수 있는 운지 정보가 없어요.", "No supported fingerings to compare on this chart.");
+        if (!known) {
+          $("capo-details").hidden = true;
+          $("compare-capos").setAttribute("aria-expanded", "false");
+          return;
+        }
+        const best = positions[0];
+        const current = positions.find(p => p.fret === capo);
+        const label = fret => fret ? text("카포 " + fret + "프렛", "Capo " + fret) : text("카포 없음", "No capo");
+        const instrumentName = instrument === "guitar" ? text("기타", "Guitar") : text("우쿨렐레", "Ukulele");
+        $("capo-pick").textContent = text(instrumentName + " 추천 · " + label(best.fret), instrumentName + " · " + label(best.fret));
+        const barres = current.barres > best.barres ? current.barres + " → " + best.barres : best.barres;
+        $("capo-reason").textContent = text("바레 " + barres + "회 · 개방현 운지 " + best.open + "/" + known,
+          "Barres " + barres + " · Open shapes " + best.open + "/" + known);
+        const apply = $("apply-capo");
+        apply.value = best.fret;
+        apply.disabled = capo === best.fret;
+        apply.classList.toggle("selected", apply.disabled);
+        apply.textContent = apply.disabled ? text("적용 중", "In use") : text("적용", "Apply");
+        apply.setAttribute("aria-label", label(best.fret) + " " + apply.textContent);
+
+        // Only preview the start, but rank the complete chart, including repeats.
+        const preview = sounds.filter(name => name !== none).slice(0, 5);
+        // Fret 12 duplicates the open shapes one octave up.
+        const top = positions.filter(p => p.fret !== 12).slice(0, 3);
+        $("capo-options").replaceChildren(...top.map(position => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.value = position.fret;
+          button.setAttribute("aria-pressed", String(capo === position.fret));
+          const fret = document.createElement("strong");
+          fret.textContent = label(position.fret);
+          const shapes = document.createElement("span");
+          shapes.textContent = preview.map(name => moveChord(name, -position.fret)).join(" · ") + (known + skipped > 5 ? " …" : "");
+          const count = document.createElement("small");
+          count.textContent = text("바레 " + position.barres + "회", "Barres " + position.barres);
+          button.append(fret, shapes, count);
+          return button;
+        }));
+      }
       function sectionName(part) {
         const [name, n] = part.label.split(" ");
         const names = { Intro: "전주", Chorus: "후렴", Bridge: "브리지", Outro: "후주", Solo: "솔로", Instrumental: "연주", Interlude: "간주", Song: "전체" };
@@ -1309,6 +1473,9 @@ const PublicToolsLanguage = (() => {
       function drawDiagram(name) {
         const diagram = $("diagram");
         const frets = ChordMusic.fingering(name, instrument);
+        const missing = !frets.length && name !== none;
+        diagram.toggleAttribute("hidden", missing);
+        $("no-shape").hidden = !missing;
         diagram.replaceChildren();
         const caption = capo ? capoLabel() + " · " + name : name;
         diagram.setAttribute("aria-label", frets.length ? caption + " · " + frets.map(f => f < 0 ? "×" : f).join(" ") : text("코드 없음", "No chord"));
@@ -1383,9 +1550,6 @@ const PublicToolsLanguage = (() => {
           span.textContent = note;
           return span;
         }));
-        const missing = Boolean(track.parts && !byName.has(name) && name !== none);
-        $("diagram").toggleAttribute("hidden", missing);
-        $("no-shape").hidden = !missing;
         drawDiagram(name);
         const chart = $("chart");
         chart.querySelector("[aria-current]")?.removeAttribute("aria-current");
@@ -1443,6 +1607,7 @@ const PublicToolsLanguage = (() => {
           cells.append(cell);
         }
         chart.append(cells);
+        renderCapoAdvice();
         showChord(live() ? track.segments.length - 1 : track.index);
       }
       function renderPosition() {
@@ -1475,7 +1640,7 @@ const PublicToolsLanguage = (() => {
               : text("이 화면을 열어 두고 다른 기기에서 곡을 재생하거나 직접 연주하세요.", "Keep this screen open and play music on another device or your instrument.");
         }
         $("progress").hidden = !task || searching;
-        $("capo").disabled = Boolean(task) && !live();
+        $("capo").disabled = $("capo-advice").disabled = Boolean(task) && !live();
         $("find-chart").disabled = Boolean(task) && !searching;
         $("find-label").textContent = searching ? text("취소", "Cancel") : text("코드표 찾기", "Find chords");
         $("apple-form").setAttribute("aria-busy", String(searching));
@@ -1590,6 +1755,7 @@ const PublicToolsLanguage = (() => {
       document.querySelectorAll('[name="instrument"]').forEach(input => input.onchange = () => {
         instrument = input.value;
         showChord(track.index);
+        renderCapoAdvice();
       });
       function changeShift(amount) {
         track.shift = amount;
