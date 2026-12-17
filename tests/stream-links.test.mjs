@@ -62,6 +62,24 @@ test("metadata lookup sends only the canonical public song URL and verifies the 
     "https://example.org/track/3817387"]) assert.equal(await identify(link, controller.signal, false), null);
 });
 
+test("a retryable Bugs timeout can use the mobile page for the same track only", async () => {
+  const link = serviceLink("https://music.bugs.co.kr/track/3817387?ref=private");
+  const requests = [];
+  let finalUrl = link.url;
+  const { identify } = streams(async url => {
+    const page = url.searchParams.get("url");
+    requests.push(page);
+    return { ok: true, json: async () => page === link.url
+      ? { ok: false, code: "target_unreachable", retryable: true }
+      : { ok: true, finalUrl, title: "잘 지내자, 우리 / 짙은(Zitten)" } };
+  });
+  const signal = new AbortController().signal;
+  assert.equal((await identify(link, signal, false)).title, "잘 지내자, 우리");
+  assert.deepEqual(requests, [link.url, "https://m.bugs.co.kr/track/3817387"]);
+  finalUrl = "https://music.bugs.co.kr/track/42";
+  assert.equal(await identify(link, signal, true), null);
+});
+
 test("short links require a verified final song page and never open an arbitrary destination", async () => {
   const signal = new AbortController().signal;
   const short = serviceLink("https://kko.to/abc_123XYZ?token=private");

@@ -202,7 +202,7 @@ test("note spelling follows the chord degrees, including seconds and fourths", (
   assert.equal(transpose("Gbsus4", -4), "Dsus4");
 });
 
-const { fingering, practiceTrack, rankCapos } = runInNewContext(
+const { fingering, voicings, practiceTrack, rankCapos, pcm16, waveBlob } = runInNewContext(
   script("chord-engine") + script("chord-music") + "\nChordMusic", { Blob, Math });
 
 test("every displayed voicing plays all and only the labelled notes", () => {
@@ -213,6 +213,71 @@ test("every displayed voicing plays all and only the labelled notes", () => {
       assert.deepEqual(played, new Set(chord.notes), instrument + " " + chord.name);
     }
   }
+});
+
+test("all guitar alternatives keep the chord tones and leave ringing strings outside the barre", () => {
+  const tuning = [4, 9, 2, 7, 11, 4];
+  for (const chord of chords) {
+    const options = voicings(chord.name, "guitar");
+    const seen = new Set();
+    for (const { frets, barre, open, partial } of options) {
+      const key = chord.name + " " + frets.join("/") + " " + Boolean(barre);
+      assert.ok(!seen.has(key), key);
+      seen.add(key);
+      assert.equal(frets.length, 6);
+      const pitches = new Set(frets.flatMap((f, i) => f < 0 ? [] : [(tuning[i] + f) % 12]));
+      assert.deepEqual(pitches, new Set(chord.notes), key);
+      assert.equal(open, frets.includes(0));
+      assert.equal(partial, Boolean(barre) && open);
+      const held = frets.filter(f => f > 0).length;
+      assert.ok(held - (barre?.saved ?? 0) <= 4, key);
+      if (barre) {
+        const { from, to, fret, saved } = barre;
+        assert.ok(fret > 0 && from < to);
+        assert.equal(frets[from], fret);
+        assert.equal(frets[to], fret);
+        const covered = frets.slice(from, to + 1);
+        assert.ok(covered.every(f => f >= fret), key);
+        assert.equal(covered.filter(f => f === fret).length, saved + 1);
+      }
+    }
+    for (let capo = 0; capo <= 12; capo++) {
+      const choices = voicings(chord.name, "guitar", capo);
+      assert.ok(choices.length > 0, chord.name + " capo " + capo);
+      assert.ok(choices.every(v => v.high + capo <= 19));
+    }
+  }
+  assert.equal(voicings("G/B", "guitar").length, 0);
+  assert.equal(voicings(none, "guitar").length, 0);
+});
+
+test("guitar offers moved E and A forms and partial barres including the open high E", () => {
+  const c = voicings("C", "guitar");
+  const aShape = c.find(v => v.form === "A");
+  assert.deepEqual(Array.from(aShape.frets), [-1, 3, 5, 5, 5, 3]);
+  assert.equal(aShape.barre.fret, 3);
+  const partial = c.find(v => v.partial && v.barre.fret === 5);
+  assert.deepEqual(Array.from(partial.frets), [-1, 3, 5, 5, 5, 0]);
+  assert.deepEqual([partial.barre.from, partial.barre.to], [2, 4]);
+  assert.deepEqual(Array.from(voicings("G", "guitar").find(v => v.form === "E").frets), [3, 5, 5, 4, 3, 3]);
+  assert.ok(voicings("A", "guitar").some(v => v.partial && v.barre.saved === 2));
+  assert.ok(voicings("Bsus4", "guitar").some(v => v.partial && v.frets.join() === "-1,2,4,4,0,0"));
+  assert.equal(voicings("C", "ukulele").length, 1);
+});
+
+test("the least-effort sequence can favor a nearby barre, with gaps aligned to the chart", () => {
+  const off = names => rankCapos(names, "guitar").positions.find(p => p.fret === 0);
+  assert.equal(off(["C"]).plan[0].barre, null);
+  const progression = off(["Abm", "C", "Abm", none, "G/B", "C"]);
+  assert.equal(progression.plan[1].partial, true);
+  assert.equal(progression.plan[1].barre.fret, 5);
+  assert.equal(progression.partials, 1);
+  assert.equal(progression.barres, 2);
+  assert.equal(progression.plan[3], null);
+  assert.equal(progression.plan[4], null);
+  assert.equal(progression.plan[5].barre, null);
+  assert.equal(off(["Bbm"]).plan[0].form, "Am");
+  assert.equal(off(["Abm", "Bbm", "Abm"]).plan[1].form, "Em");
 });
 
 test("capo shapes sound the target chord and edits round-trip at both transposition limits", () => {
@@ -267,6 +332,33 @@ test("capo suggestions skip silence and unknown shapes, and match enharmonic cha
   assert.equal(rankCapos([none, "G/B"], "ukulele").positions.length, 0);
   assert.equal(rankCapos([], "guitar").positions.length, 0);
   assert.ok(rankCapos(["Am7"], "ukulele").positions.every(p => Number.isFinite(p.score)));
+});
+
+test("temporary replay joins signed mono blocks at the tracker rate and preserves their duration", async () => {
+  for (const rate of [11025, 12000]) {
+    const tracker = new Tracker(rate);
+    const parts = [];
+    for (const block of [synth(rate, [48, 52, 55]), synth(rate, [45, 48, 52])]) {
+      tracker.feed(block);
+      parts.push(pcm16(block));
+    }
+    const wav = waveBlob(rate, parts);
+    assert.equal(wav.type, "audio/wav");
+    const bytes = await wav.arrayBuffer();
+    const header = new DataView(bytes);
+    assert.equal(header.getUint32(4, true), bytes.byteLength - 8);
+    assert.equal(header.getUint16(22, true), 1);
+    assert.equal(header.getUint32(24, true), rate);
+    assert.equal(header.getUint32(40, true), bytes.byteLength - 44);
+    const samples = new Int16Array(bytes, 44);
+    assert.equal(samples.length / rate, tracker.duration);
+    const replay = new Tracker(rate);
+    replay.feed(Float32Array.from(samples, sample => sample / 32768));
+    const result = replay.finish();
+    assert.deepEqual(Array.from(result, s => s.name), ["C", "Am"]);
+    assert.deepEqual(result, tracker.finish());
+  }
+  assert.deepEqual(Array.from(new Int16Array(pcm16(new Float32Array([-2, 0, 2])))), [-32767, 0, 32767]);
 });
 
 test("practice audio produces a playable eight-chord chart", async () => {
